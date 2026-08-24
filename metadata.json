@@ -1,0 +1,6 @@
+{
+  "name": "Invitación de Graduación",
+  "description": "Invitación web interactiva de graduación con diseño blanco, dorado y morado, cuenta regresiva, itinerario, ubicación y validación de seguridad RSVP contra base de datos de invitados.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
