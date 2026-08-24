@@ -1,11 +1,13 @@
-import React, { useRef } from 'react';
+import React, { useRef, useEffect } from 'react';
 import { motion } from 'motion/react';
+import { QRCodeSVG } from 'qrcode.react';
 import { X, QrCode, Download, Printer, CheckCircle2, ShieldCheck, Sparkles, Calendar, MapPin, Users } from 'lucide-react';
-import { EventConfig, Guest } from '../types';
+import { EventDetails, AuthorizedGuest } from '../types';
+import { triggerGoldenConfettiRain } from '../utils/goldenConfetti';
 
 interface VipPassModalProps {
-  guest: Guest;
-  event: EventConfig;
+  guest: AuthorizedGuest;
+  event: EventDetails;
   companions: string[];
   onClose: () => void;
 }
@@ -20,6 +22,11 @@ export const VipPassModal: React.FC<VipPassModalProps> = ({
 
   const passCode = `VIP-${guest.telefono.slice(-4)}-${guest.nombre.slice(0, 3).toUpperCase()}`;
   const totalAttending = 1 + companions.length;
+
+  useEffect(() => {
+    // Fire a gentle golden shimmer on modal display
+    triggerGoldenConfettiRain(3000);
+  }, []);
 
   const handlePrint = () => {
     window.print();
@@ -169,68 +176,47 @@ export const VipPassModal: React.FC<VipPassModalProps> = ({
 
               {/* Stylized QR Code Frame */}
               <div className="p-2 rounded-xl bg-white shadow-lg border-2 border-amber-400 shrink-0">
-                <svg
-                  className="w-20 h-20 text-purple-950"
-                  viewBox="0 0 100 100"
-                  fill="currentColor"
-                >
-                  {/* Position detection patterns (Corner squares) */}
-                  <rect x="5" y="5" width="28" height="28" fill="#120726" rx="2" />
-                  <rect x="9" y="9" width="20" height="20" fill="white" />
-                  <rect x="13" y="13" width="12" height="12" fill="#120726" />
-
-                  <rect x="67" y="5" width="28" height="28" fill="#120726" rx="2" />
-                  <rect x="71" y="9" width="20" height="20" fill="white" />
-                  <rect x="75" y="13" width="12" height="12" fill="#120726" />
-
-                  <rect x="5" y="67" width="28" height="28" fill="#120726" rx="2" />
-                  <rect x="9" y="71" width="20" height="20" fill="white" />
-                  <rect x="13" y="75" width="12" height="12" fill="#120726" />
-
-                  {/* Stylized Data Pixels */}
-                  <rect x="38" y="10" width="8" height="8" fill="#d97706" />
-                  <rect x="50" y="10" width="8" height="8" fill="#120726" />
-                  <rect x="38" y="22" width="8" height="8" fill="#120726" />
-                  <rect x="50" y="22" width="8" height="8" fill="#d97706" />
-
-                  <rect x="10" y="38" width="8" height="8" fill="#120726" />
-                  <rect x="22" y="38" width="8" height="8" fill="#d97706" />
-                  <rect x="34" y="38" width="8" height="8" fill="#120726" />
-                  <rect x="46" y="38" width="8" height="8" fill="#120726" />
-                  <rect x="58" y="38" width="8" height="8" fill="#d97706" />
-                  <rect x="70" y="38" width="8" height="8" fill="#120726" />
-                  <rect x="82" y="38" width="8" height="8" fill="#120726" />
-
-                  <rect x="38" y="50" width="8" height="8" fill="#d97706" />
-                  <rect x="50" y="50" width="8" height="8" fill="#120726" />
-                  <rect x="62" y="50" width="8" height="8" fill="#d97706" />
-
-                  <rect x="38" y="68" width="8" height="8" fill="#120726" />
-                  <rect x="50" y="68" width="8" height="8" fill="#d97706" />
-                  <rect x="68" y="68" width="8" height="8" fill="#120726" />
-                  <rect x="80" y="68" width="8" height="8" fill="#d97706" />
-
-                  <rect x="38" y="80" width="8" height="8" fill="#d97706" />
-                  <rect x="50" y="80" width="8" height="8" fill="#120726" />
-                  <rect x="68" y="80" width="8" height="8" fill="#d97706" />
-                  <rect x="80" y="80" width="8" height="8" fill="#120726" />
-                </svg>
+                <QRCodeSVG
+                  value={`GALA-ENTRY|${passCode}|${guest.nombre}|${totalAttending}CUPOS|${event.eventDateDisplay}`}
+                  size={80}
+                  level="H"
+                  fgColor="#120726"
+                  bgColor="#ffffff"
+                  imageSettings={{
+                    src: 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="%23d97706"><path d="M12 2L1 7l11 5 9-4.09V17h2V7L12 2z"/></svg>',
+                    height: 16,
+                    width: 16,
+                    excavate: true,
+                  }}
+                />
               </div>
             </div>
 
             {/* Action Buttons */}
-            <div className="flex flex-wrap items-center gap-3 pt-2">
+            <div className="flex flex-wrap items-center gap-2 sm:gap-3 pt-2">
               <button
-                onClick={handlePrint}
-                className="flex-1 py-3 px-4 rounded-xl border border-amber-400/70 bg-purple-950 hover:bg-purple-900 text-amber-200 font-bold text-xs flex items-center justify-center space-x-2 transition-all shadow-md active:scale-95"
+                type="button"
+                onClick={() => triggerGoldenConfettiRain(4000)}
+                className="py-3 px-3.5 rounded-xl border border-amber-400/80 bg-gradient-to-r from-amber-500/20 via-purple-900 to-amber-500/20 hover:from-amber-500/30 text-amber-200 font-bold text-xs flex items-center justify-center space-x-1.5 transition-all shadow-md active:scale-95 cursor-pointer"
+                title="Lanzar Lluvia de Confeti Dorado"
               >
-                <Printer className="w-4 h-4 text-amber-400" />
-                <span>Imprimir o Guardar PDF</span>
+                <Sparkles className="w-4 h-4 text-amber-300 animate-pulse" />
+                <span>Lluvia Dorada ✨</span>
               </button>
 
               <button
+                type="button"
+                onClick={handlePrint}
+                className="flex-1 py-3 px-4 rounded-xl border border-amber-400/70 bg-purple-950 hover:bg-purple-900 text-amber-200 font-bold text-xs flex items-center justify-center space-x-2 transition-all shadow-md active:scale-95 cursor-pointer"
+              >
+                <Printer className="w-4 h-4 text-amber-400" />
+                <span>Imprimir / PDF</span>
+              </button>
+
+              <button
+                type="button"
                 onClick={onClose}
-                className="py-3 px-6 rounded-xl btn-gold font-bold text-xs uppercase tracking-wider text-purple-950 shadow-md active:scale-95 transition-all"
+                className="py-3 px-5 rounded-xl btn-gold font-bold text-xs uppercase tracking-wider text-purple-950 shadow-md active:scale-95 transition-all cursor-pointer"
               >
                 Cerrar
               </button>

@@ -63,10 +63,10 @@ export const TimelineSection: React.FC = () => {
       <div className="max-w-4xl mx-auto">
         {/* Header */}
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 35 }}
           whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.6 }}
+          viewport={{ once: true, margin: '-50px' }}
+          transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
           className="text-center mb-16"
         >
           <div className="inline-flex items-center space-x-2 px-3.5 py-1 rounded-full bg-purple-950/80 border border-amber-400/50 mb-3 text-xs font-bold uppercase tracking-widest text-amber-200 shadow-md">
@@ -86,16 +86,23 @@ export const TimelineSection: React.FC = () => {
           {defaultTimeline.map((item, index) => (
             <motion.div
               key={item.id}
-              initial={{ opacity: 0, x: -30 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.5, delay: index * 0.15 }}
-              className="relative pl-8 sm:pl-10"
+              initial={{ opacity: 0, y: 35, x: -15 }}
+              whileInView={{ opacity: 1, y: 0, x: 0 }}
+              viewport={{ once: true, margin: '-40px' }}
+              transition={{
+                duration: 0.65,
+                delay: index * 0.12,
+                ease: [0.22, 1, 0.36, 1],
+              }}
+              className="relative pl-8 sm:pl-10 group"
             >
               {/* Timeline Bullet Node */}
-              <div className="absolute -left-[17px] top-1 w-8 h-8 rounded-full bg-purple-950 border-2 border-amber-400 flex items-center justify-center shadow-[0_0_15px_rgba(245,158,11,0.4)]">
+              <motion.div
+                whileHover={{ scale: 1.2, rotate: 10 }}
+                className="absolute -left-[17px] top-1 w-8 h-8 rounded-full bg-purple-950 border-2 border-amber-400 flex items-center justify-center shadow-[0_0_15px_rgba(245,158,11,0.4)] transition-colors group-hover:border-amber-300"
+              >
                 {getIcon(item.iconName)}
-              </div>
+              </motion.div>
 
               {/* Time Label on Left */}
               <div className="hidden sm:block absolute -left-36 md:-left-44 top-1 text-right w-28 md:w-36">
@@ -112,7 +119,7 @@ export const TimelineSection: React.FC = () => {
               </div>
 
               {/* Content Card */}
-              <div className="glass-card-light rounded-2xl p-5 sm:p-6 border-gold-thin">
+              <div className="glass-card-light rounded-2xl p-5 sm:p-6 border-gold-thin transition-all duration-300 hover:border-amber-400/80 hover:shadow-[0_4px_25px_rgba(245,158,11,0.15)] group-hover:-translate-y-0.5">
                 <h3 className="text-lg sm:text-xl font-serif font-bold text-amber-300 mb-1">
                   {item.title}
                 </h3>

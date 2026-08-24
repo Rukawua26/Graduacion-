@@ -57,7 +57,8 @@ export function saveGuestDatabase(guests: AuthorizedGuest[]): void {
 }
 
 // Utility to normalize string for comparison (strips accents, uppercase/lowercase, extra spaces)
-export function normalizeStr(str: string): string {
+export function normalizeStr(str?: string | null): string {
+  if (!str || typeof str !== 'string') return '';
   return str
     .toLowerCase()
     .normalize('NFD')
@@ -67,7 +68,8 @@ export function normalizeStr(str: string): string {
 }
 
 // Utility to normalize phone digits (removes spaces, dashes, + signs)
-export function normalizePhone(phone: string): string {
+export function normalizePhone(phone?: string | null): string {
+  if (!phone || typeof phone !== 'string') return '';
   return phone.replace(/\D/g, '');
 }
 

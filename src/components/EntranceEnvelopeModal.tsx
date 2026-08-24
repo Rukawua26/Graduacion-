@@ -1,21 +1,26 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Sparkles, Music, Volume2, Award, MailOpen, ChevronDown } from 'lucide-react';
+import { Sparkles, Music, Volume2, Award, MailOpen, ChevronDown, CheckCircle2 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { EventDetails } from '../types';
+import { useGuestRsvp } from '../utils/rsvpStorage';
 
 interface EntranceEnvelopeModalProps {
   event: EventDetails;
   isOpen: boolean;
+  guestName?: string;
   onOpenInvitation: (enableAudio: boolean) => void;
 }
 
 export const EntranceEnvelopeModal: React.FC<EntranceEnvelopeModalProps> = ({
   event,
   isOpen,
+  guestName,
   onOpenInvitation,
 }) => {
   const [isOpening, setIsOpening] = useState(false);
+  const { isConfirmed } = useGuestRsvp(guestName);
+
 
   if (!isOpen) return null;
 
@@ -68,6 +73,23 @@ export const EntranceEnvelopeModal: React.FC<EntranceEnvelopeModalProps> = ({
                   <span className="relative inline-flex rounded-full h-4 w-4 bg-amber-300"></span>
                 </span>
               </div>
+
+              {/* Personalized Recipient Badge if present */}
+              {guestName && (
+                <div className="mb-3 flex flex-col items-center gap-1.5">
+                  <div className="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/60 text-amber-200 text-xs font-bold shadow-md">
+                    <Sparkles className="w-3.5 h-3.5 text-amber-300 animate-pulse" />
+                    <span>Especialmente para: <strong className="text-white font-serif">{guestName}</strong></span>
+                  </div>
+
+                  {isConfirmed && (
+                    <span className="inline-flex items-center space-x-1 px-3 py-0.5 rounded-full bg-emerald-500/25 border border-emerald-400 text-emerald-300 text-[11px] font-extrabold shadow-sm">
+                      <CheckCircle2 className="w-3 h-3 text-emerald-400" />
+                      <span>Asistencia Confirmada (Confirmed) ✅</span>
+                    </span>
+                  )}
+                </div>
+              )}
 
               {/* Elegant Text */}
               <span className="inline-block text-[11px] font-bold uppercase tracking-[0.25em] text-amber-300 mb-2 border-b border-amber-400/30 pb-1">

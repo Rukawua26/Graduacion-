@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
 import {
   Users,
@@ -14,9 +14,12 @@ import {
   ShieldCheck,
   MessageCircle,
   Check,
+  Copy,
+  ExternalLink,
 } from 'lucide-react';
 import { AuthorizedGuest } from '../types';
 import { getGuestDatabase, saveGuestDatabase } from '../data/guestList';
+import { RSVP_EVENT_KEY, saveRsvpRecord } from '../utils/rsvpStorage';
 
 interface GuestManagerModalProps {
   isOpen: boolean;
@@ -28,14 +31,34 @@ export const GuestManagerModal: React.FC<GuestManagerModalProps> = ({ isOpen, on
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'confirmed' | 'pending'>('all');
 
+  // Reload guest list when RSVP events or window storage change
+  useEffect(() => {
+    const reload = () => setGuests(getGuestDatabase());
+    window.addEventListener(RSVP_EVENT_KEY, reload);
+    window.addEventListener('storage', reload);
+    return () => {
+      window.removeEventListener(RSVP_EVENT_KEY, reload);
+      window.removeEventListener('storage', reload);
+    };
+  }, []);
+
   // Add new guest state
   const [showAddForm, setShowAddForm] = useState(false);
   const [newNombre, setNewNombre] = useState('');
   const [newTelefono, setNewTelefono] = useState('');
   const [newCupos, setNewCupos] = useState(2);
   const [newAcompanantes, setNewAcompanantes] = useState('');
+  const [copiedId, setCopiedId] = useState<string | null>(null);
 
   if (!isOpen) return null;
+
+  const handleCopyPersonalizedLink = (guest: AuthorizedGuest) => {
+    const baseUrl = window.location.origin + window.location.pathname;
+    const personalizedInviteUrl = `${baseUrl}?guest=${encodeURIComponent(guest.nombre)}&phone=${encodeURIComponent(guest.telefono)}&seats=${guest.cupos}#inicio`;
+    navigator.clipboard.writeText(personalizedInviteUrl);
+    setCopiedId(guest.id);
+    setTimeout(() => setCopiedId(null), 2000);
+  };
 
   const handleSaveGuests = (updatedList: AuthorizedGuest[]) => {
     setGuests(updatedList);
@@ -43,23 +66,42 @@ export const GuestManagerModal: React.FC<GuestManagerModalProps> = ({ isOpen, on
   };
 
   const handleToggleStatus = (id: string) => {
+    const guest = guests.find((g) => g.id === id);
+    const newConfirmed = !guest?.confirmed;
+    const nowIso = new Date().toISOString();
+
     const updated = guests.map((g) => {
       if (g.id === id) {
         return {
           ...g,
-          confirmed: !g.confirmed,
-          confirmedAt: !g.confirmed ? new Date().toISOString() : undefined,
+          confirmed: newConfirmed,
+          confirmedAt: newConfirmed ? nowIso : undefined,
         };
       }
       return g;
     });
     handleSaveGuests(updated);
+
+    if (guest) {
+      if (newConfirmed) {
+        saveRsvpRecord({
+          id: guest.id,
+          guestName: guest.nombre,
+          phone: guest.telefono,
+          isAttending: true,
+          attendingSeats: guest.cupos,
+          companions: guest.nombresAcompanantes,
+          confirmedAt: nowIso,
+        });
+      }
+    }
   };
 
   const handleSendInviteWhatsApp = (guest: AuthorizedGuest) => {
-    const cleanPhone = guest.telefono.replace(/\D/g, '');
-    const currentUrl = window.location.href.split('#')[0];
-    const message = `🎓 *¡Hola ${guest.nombre}!* \n\nEstás cordialmente invitado/a a mi *Gala de Graduación*.\n🎟️ Tienes *${guest.cupos} cupo(s) reservados* en lista oficial a tu nombre.\n\nPor favor ingresa para verificar tus cupos y confirmar tu asistencia:\n👉 ${currentUrl}#rsvp\n\n¡Será un honor celebrar juntos este gran logro! ✨`;
+    const cleanPhone = (guest?.telefono || '').replace(/\D/g, '');
+    const baseUrl = window.location.origin + window.location.pathname;
+    const personalizedInviteUrl = `${baseUrl}?guest=${encodeURIComponent(guest.nombre)}&phone=${encodeURIComponent(guest.telefono)}&seats=${guest.cupos}#inicio`;
+    const message = `🎓 *¡Hola ${guest.nombre}!* \n\nEstás cordialmente invitado/a a mi *Gala de Graduación*.\n🎟️ Tienes *${guest.cupos} cupo(s) reservados* en lista oficial a tu nombre.\n\nPor favor ingresa en tu invitación personalizada para verificar tus cupos y confirmar tu asistencia:\n👉 ${personalizedInviteUrl}\n\n¡Será un honor celebrar juntos este gran logro! ✨`;
     const encoded = encodeURIComponent(message);
     window.open(`https://wa.me/${cleanPhone}?text=${encoded}`, '_blank');
   };
@@ -372,6 +414,23 @@ export const GuestManagerModal: React.FC<GuestManagerModalProps> = ({ isOpen, on
                 </div>
 
                 <div className="flex items-center space-x-1 shrink-0 ml-2">
+                  {/* Copy Personalized Link Button */}
+                  <button
+                    onClick={() => handleCopyPersonalizedLink(guest)}
+                    title={copiedId === guest.id ? '¡Enlace copiado!' : 'Copiar enlace personalizado con URL'}
+                    className={`p-2 rounded-xl transition-colors border ${
+                      copiedId === guest.id
+                        ? 'bg-amber-400 text-purple-950 border-amber-300 font-bold'
+                        : 'text-amber-300 hover:text-amber-100 hover:bg-purple-900/80 border-amber-400/30'
+                    }`}
+                  >
+                    {copiedId === guest.id ? (
+                      <Check className="w-4 h-4 text-purple-950 animate-bounce" />
+                    ) : (
+                      <Copy className="w-4 h-4" />
+                    )}
+                  </button>
+
                   {/* WhatsApp Direct Invite Link */}
                   <button
                     onClick={() => handleSendInviteWhatsApp(guest)}

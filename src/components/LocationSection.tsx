@@ -2,6 +2,7 @@ import React from 'react';
 import { motion } from 'motion/react';
 import { MapPin, Navigation, Shirt, Gift, ExternalLink, Sparkles, AlertCircle } from 'lucide-react';
 import { EventDetails } from '../types';
+import { WeatherForecast } from './WeatherForecast';
 
 interface LocationSectionProps {
   event: EventDetails;
@@ -22,10 +23,10 @@ export const LocationSection: React.FC<LocationSectionProps> = ({ event, onOpenG
       <div className="max-w-5xl mx-auto">
         {/* Section Header */}
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 35 }}
           whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.6 }}
+          viewport={{ once: true, margin: '-50px' }}
+          transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
           className="text-center mb-14"
         >
           <div className="inline-flex items-center space-x-2 px-3.5 py-1 rounded-full bg-purple-950/80 border border-amber-400/50 mb-3 text-xs font-bold uppercase tracking-widest text-amber-200 shadow-md">
@@ -44,11 +45,11 @@ export const LocationSection: React.FC<LocationSectionProps> = ({ event, onOpenG
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-12">
           {/* Venue Details Card */}
           <motion.div
-            initial={{ opacity: 0, x: -20 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.6 }}
-            className="glass-card-light rounded-3xl p-6 sm:p-8 border-gold-glow flex flex-col justify-between"
+            initial={{ opacity: 0, y: 40 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, margin: '-50px' }}
+            transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+            className="glass-card-light rounded-3xl p-6 sm:p-8 border-gold-glow flex flex-col justify-between hover:shadow-[0_8px_35px_rgba(245,158,11,0.2)] transition-shadow duration-300"
           >
             <div>
               <div className="w-12 h-12 rounded-2xl bg-purple-950 text-amber-400 border border-amber-400 flex items-center justify-center mb-6 shadow-md">
@@ -74,7 +75,7 @@ export const LocationSection: React.FC<LocationSectionProps> = ({ event, onOpenG
                 href={mapsSearchUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="px-4 py-3 rounded-xl btn-gold text-xs uppercase font-bold tracking-wider flex items-center justify-center space-x-2 text-center shadow-md"
+                className="px-4 py-3 rounded-xl btn-gold text-xs uppercase font-bold tracking-wider flex items-center justify-center space-x-2 text-center shadow-md hover:scale-[1.02] active:scale-95 transition-all"
               >
                 <Navigation className="w-4 h-4" />
                 <span>Google Maps</span>
@@ -85,7 +86,7 @@ export const LocationSection: React.FC<LocationSectionProps> = ({ event, onOpenG
                 href={wazeUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="px-4 py-3 rounded-xl btn-outline-gold text-xs uppercase font-bold tracking-wider flex items-center justify-center space-x-2 text-center"
+                className="px-4 py-3 rounded-xl btn-outline-gold text-xs uppercase font-bold tracking-wider flex items-center justify-center space-x-2 text-center hover:scale-[1.02] active:scale-95 transition-all"
               >
                 <span>Waze</span>
                 <ExternalLink className="w-3 h-3 opacity-80" />
@@ -97,11 +98,11 @@ export const LocationSection: React.FC<LocationSectionProps> = ({ event, onOpenG
           <div className="space-y-6 flex flex-col justify-between">
             {/* Dress Code Card */}
             <motion.div
-              initial={{ opacity: 0, x: 20 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.6 }}
-              className="glass-card-lilac rounded-3xl p-6 sm:p-8 border border-purple-400/40 shadow-md"
+              initial={{ opacity: 0, y: 40 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, margin: '-50px' }}
+              transition={{ duration: 0.7, delay: 0.15, ease: [0.22, 1, 0.36, 1] }}
+              className="glass-card-lilac rounded-3xl p-6 sm:p-8 border border-purple-400/40 shadow-md hover:border-purple-300/60 transition-colors duration-300"
             >
               <div className="flex items-center space-x-4 mb-4">
                 <div className="w-12 h-12 rounded-2xl bg-purple-900 text-amber-300 border border-amber-400 flex items-center justify-center shrink-0">
@@ -128,11 +129,11 @@ export const LocationSection: React.FC<LocationSectionProps> = ({ event, onOpenG
 
             {/* Gift Registry Trigger Card */}
             <motion.div
-              initial={{ opacity: 0, x: 20 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.6, delay: 0.2 }}
-              className="glass-card-light rounded-3xl p-6 sm:p-8 border-gold-glow flex items-center justify-between"
+              initial={{ opacity: 0, y: 40 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, margin: '-50px' }}
+              transition={{ duration: 0.7, delay: 0.28, ease: [0.22, 1, 0.36, 1] }}
+              className="glass-card-light rounded-3xl p-6 sm:p-8 border-gold-glow flex items-center justify-between hover:shadow-[0_8px_35px_rgba(245,158,11,0.2)] transition-shadow duration-300"
             >
               <div className="flex items-center space-x-4">
                 <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-amber-500 to-amber-700 text-white flex items-center justify-center shrink-0 shadow-md">
@@ -150,7 +151,7 @@ export const LocationSection: React.FC<LocationSectionProps> = ({ event, onOpenG
 
               <button
                 onClick={onOpenGiftModal}
-                className="px-4 py-2.5 rounded-full btn-purple text-xs font-bold uppercase tracking-wider shrink-0 flex items-center space-x-1"
+                className="px-4 py-2.5 rounded-full btn-purple text-xs font-bold uppercase tracking-wider shrink-0 flex items-center space-x-1 hover:scale-105 active:scale-95 transition-all"
               >
                 <span>Ver Datos</span>
                 <Sparkles className="w-3.5 h-3.5 text-amber-300" />
@@ -158,6 +159,9 @@ export const LocationSection: React.FC<LocationSectionProps> = ({ event, onOpenG
             </motion.div>
           </div>
         </div>
+
+        {/* Live Weather Forecast Component for Event Date & Location */}
+        <WeatherForecast event={event} />
       </div>
     </section>
   );

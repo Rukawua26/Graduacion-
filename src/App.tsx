@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { motion } from 'motion/react';
 import { Navbar } from './components/Navbar';
 import { HeroSection } from './components/HeroSection';
 import { CountdownSection } from './components/CountdownSection';
@@ -11,20 +12,22 @@ import { GuestManagerModal } from './components/GuestManagerModal';
 import { ParticleBackground } from './components/ParticleBackground';
 import { MusicPlayer } from './components/MusicPlayer';
 import { EntranceEnvelopeModal } from './components/EntranceEnvelopeModal';
+import { PersonalizedWelcomeBanner } from './components/PersonalizedWelcomeBanner';
+import { getGuestFromUrl } from './utils/urlParams';
 import { EventDetails } from './types';
 import { ArrowUp, Award, Sparkles, Heart } from 'lucide-react';
 
 export const defaultEventDetails: EventDetails = {
   graduateName: 'Camila Alexandra Morales',
   degreeName: 'Licenciatura en Medicina & Cirugía',
-  universityOrSchool: 'Universidad Nacional Autónoma',
+  universityOrSchool: 'Universidad del Norte (Uninorte)',
   eventDate: '2026-12-18T18:00:00',
   eventDateDisplay: 'Viernes 18 de Diciembre, 2026',
   eventTimeDisplay: '6:00 PM',
-  venueName: 'Hacienda San José - Salón Dorado',
-  venueAddress: 'Av. Las Palmas #450, Col. San Ángel',
-  venueCity: 'Ciudad de México',
-  organizerPhone: '5215551234567',
+  venueName: 'Gran Salón Magdalena - Hotel Dann Carlton',
+  venueAddress: 'Calle 98 # 52B-10, Sector Alto Prado',
+  venueCity: 'Barranquilla, Colombia',
+  organizerPhone: '573001234567',
   quoteText: 'El futuro pertenece a quienes creen en la belleza de sus sueños y trabajan incansablemente para alcanzarlos.',
   quoteAuthor: 'Eleanor Roosevelt',
 };
@@ -34,7 +37,16 @@ export function App() {
     const saved = localStorage.getItem('graduation_event_details_v2');
     if (saved) {
       try {
-        return JSON.parse(saved);
+        const parsed = JSON.parse(saved);
+        // Ensure city defaults to Barranquilla if previous old default was cached
+        if (parsed.venueCity === 'Ciudad de México' || !parsed.venueCity) {
+          parsed.venueCity = 'Barranquilla, Colombia';
+          parsed.venueName = 'Gran Salón Magdalena - Hotel Dann Carlton';
+          parsed.venueAddress = 'Calle 98 # 52B-10, Sector Alto Prado';
+          parsed.universityOrSchool = 'Universidad del Norte (Uninorte)';
+          localStorage.setItem('graduation_event_details_v2', JSON.stringify(parsed));
+        }
+        return parsed;
       } catch {
         return defaultEventDetails;
       }
@@ -46,6 +58,9 @@ export function App() {
   const [isCustomizeOpen, setIsCustomizeOpen] = useState(false);
   const [isGuestManagerOpen, setIsGuestManagerOpen] = useState(false);
   const [showBackToTop, setShowBackToTop] = useState(false);
+
+  // Extract personalized guest info from URL parameters (?guest=Nombre, ?invitado=Nombre, etc.)
+  const [guestParamInfo] = useState(() => getGuestFromUrl());
 
   // Entrance Envelope Unveiling State
   const [isEnvelopeOpen, setIsEnvelopeOpen] = useState(() => {
@@ -93,6 +108,17 @@ export function App() {
       {/* Floating Elegant Classical Music Player in Top-Left */}
       <MusicPlayer autoPlayTrigger={autoPlayMusicTrigger} />
 
+      {/* Personalized Welcome Banner Alert (Triggered when guest parameter is present in URL) */}
+      {guestParamInfo.hasParams && (
+        <PersonalizedWelcomeBanner
+          guestName={guestParamInfo.guestName}
+          guestPhone={guestParamInfo.phone}
+          allocatedSeats={guestParamInfo.seats}
+          event={eventDetails}
+          onGoToRsvp={handleScrollToRsvp}
+        />
+      )}
+
       {/* Main Top Navigation Bar */}
       <Navbar
         onOpenCustomize={() => setIsCustomizeOpen(true)}
@@ -104,7 +130,12 @@ export function App() {
       {/* Page Sections */}
       <main>
         {/* 1. Hero / Welcome Section */}
-        <HeroSection event={eventDetails} onConfirmClick={handleScrollToRsvp} />
+        <HeroSection
+          event={eventDetails}
+          guestName={guestParamInfo.guestName}
+          allocatedSeats={guestParamInfo.seats}
+          onConfirmClick={handleScrollToRsvp}
+        />
 
         {/* 2. Real-Time Countdown Timer */}
         <CountdownSection event={eventDetails} />
@@ -119,11 +150,21 @@ export function App() {
         />
 
         {/* 5. Secure RSVP Database Verification */}
-        <RsvpSection event={eventDetails} />
+        <RsvpSection
+          event={eventDetails}
+          initialGuestName={guestParamInfo.guestName}
+          initialPhone={guestParamInfo.phone}
+        />
       </main>
 
       {/* Footer */}
-      <footer className="relative z-10 bg-purple-950 text-white py-12 px-4 border-t-2 border-amber-400">
+      <motion.footer
+        initial={{ opacity: 0, y: 35 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, margin: '-50px' }}
+        transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
+        className="relative z-10 bg-purple-950 text-white py-12 px-4 border-t-2 border-amber-400"
+      >
         <div className="max-w-5xl mx-auto text-center space-y-4">
           <div className="w-12 h-12 rounded-full border-2 border-amber-400 bg-purple-900 mx-auto flex items-center justify-center text-amber-300 font-serif font-bold text-lg shadow-md">
             🎓
@@ -142,22 +183,28 @@ export function App() {
             <Sparkles className="w-3.5 h-3.5 text-amber-400" />
           </p>
         </div>
-      </footer>
+      </motion.footer>
 
       {/* Back to Top Floating Button */}
       {showBackToTop && (
-        <button
+        <motion.button
+          initial={{ opacity: 0, scale: 0.8 }}
+          animate={{ opacity: 1, scale: 1 }}
+          exit={{ opacity: 0, scale: 0.8 }}
+          whileHover={{ scale: 1.1 }}
+          whileTap={{ scale: 0.9 }}
           onClick={handleScrollToTop}
           aria-label="Volver arriba"
-          className="fixed bottom-6 right-6 z-40 p-3 rounded-full btn-gold shadow-2xl transition-all duration-300 active:scale-95 border border-white"
+          className="fixed bottom-6 right-6 z-40 p-3 rounded-full btn-gold shadow-2xl transition-all duration-300 border border-white cursor-pointer"
         >
           <ArrowUp className="w-5 h-5" />
-        </button>
+        </motion.button>
       )}
 
       {/* Luxury Entrance Wax Seal Envelope Intro */}
       <EntranceEnvelopeModal
         event={eventDetails}
+        guestName={guestParamInfo.guestName}
         isOpen={isEnvelopeOpen}
         onOpenInvitation={handleOpenInvitationEnvelope}
       />

@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion } from 'motion/react';
-import { Clock, Calendar, Sparkles, CheckCircle2 } from 'lucide-react';
+import { Clock, Calendar, Sparkles, CheckCircle2, PartyPopper } from 'lucide-react';
 import { EventDetails } from '../types';
+import { triggerGoldenConfettiRain } from '../utils/goldenConfetti';
 
 interface CountdownSectionProps {
   event: EventDetails;
@@ -23,6 +24,7 @@ export const CountdownSection: React.FC<CountdownSectionProps> = ({ event }) => 
     seconds: 0,
     isExpired: false,
   });
+  const hasTriggeredExpiryConfetti = useRef<boolean>(false);
 
   useEffect(() => {
     const calculateTime = () => {
@@ -32,6 +34,10 @@ export const CountdownSection: React.FC<CountdownSectionProps> = ({ event }) => 
 
       if (difference <= 0) {
         setTimeLeft({ days: 0, hours: 0, minutes: 0, seconds: 0, isExpired: true });
+        if (!hasTriggeredExpiryConfetti.current) {
+          hasTriggeredExpiryConfetti.current = true;
+          triggerGoldenConfettiRain(5000);
+        }
         return;
       }
 
@@ -47,6 +53,10 @@ export const CountdownSection: React.FC<CountdownSectionProps> = ({ event }) => 
     const timer = setInterval(calculateTime, 1000);
     return () => clearInterval(timer);
   }, [event.eventDate]);
+
+  const handleTimerBlockClick = (label: string) => {
+    triggerGoldenConfettiRain(3000);
+  };
 
   const handleAddToCalendar = () => {
     const title = encodeURIComponent(`Graduación de ${event.graduateName}`);
@@ -98,7 +108,8 @@ export const CountdownSection: React.FC<CountdownSectionProps> = ({ event }) => 
     const blob = new Blob([icsContent], { type: 'text/calendar;charset=utf-8' });
     const link = document.createElement('a');
     link.href = window.URL.createObjectURL(blob);
-    link.setAttribute('download', `Graduacion_${event.graduateName.replace(/\s+/g, '_')}.ics`);
+    const safeName = (event?.graduateName || 'Graduacion').replace(/\s+/g, '_');
+    link.setAttribute('download', `Graduacion_${safeName}.ics`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -116,10 +127,10 @@ export const CountdownSection: React.FC<CountdownSectionProps> = ({ event }) => 
       <div className="max-w-4xl mx-auto text-center">
         {/* Section Header */}
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 35 }}
           whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.6 }}
+          viewport={{ once: true, margin: '-50px' }}
+          transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
           className="mb-12"
         >
           <div className="inline-flex items-center space-x-2 px-3.5 py-1 rounded-full bg-purple-950/80 border border-amber-400/50 mb-3 text-xs font-bold uppercase tracking-widest text-amber-200 shadow-md">
@@ -138,51 +149,83 @@ export const CountdownSection: React.FC<CountdownSectionProps> = ({ event }) => 
 
         {/* Countdown Timer Grid */}
         {timeLeft.isExpired ? (
-          <div className="glass-card-light p-8 rounded-3xl max-w-md mx-auto border-gold-glow">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.9, y: 25 }}
+            whileInView={{ opacity: 1, scale: 1, y: 0 }}
+            viewport={{ once: true, margin: '-50px' }}
+            transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+            className="glass-card-light p-8 rounded-3xl max-w-md mx-auto border-gold-glow text-center shadow-[0_0_40px_rgba(245,158,11,0.3)] mb-8"
+          >
             <CheckCircle2 className="w-12 h-12 text-emerald-400 mx-auto mb-3" />
-            <h3 className="text-2xl font-bold text-white mb-1">
+            <h3 className="text-2xl font-bold text-white mb-1 font-serif">
               ¡Llegó el Gran Día!
             </h3>
-            <p className="text-purple-200 text-sm">
-              La graduación se está celebrando hoy. ¡Gracias por compartir este triunfo!
+            <p className="text-purple-200 text-sm mb-5">
+              La graduación se está celebrando hoy. ¡Gracias por compartir este triunfo inolvidable!
             </p>
-          </div>
+            <button
+              type="button"
+              onClick={() => triggerGoldenConfettiRain(5000)}
+              className="px-6 py-3 rounded-full btn-gold text-purple-950 font-bold text-xs sm:text-sm uppercase tracking-wider flex items-center justify-center space-x-2 mx-auto shadow-lg hover:scale-105 active:scale-95 transition-all cursor-pointer"
+            >
+              <PartyPopper className="w-4 h-4 text-purple-950 animate-bounce" />
+              <span>¡Lanzar Confeti de Graduación! ✨</span>
+            </button>
+          </motion.div>
         ) : (
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6 mb-10">
             {timerBlocks.map((block, index) => (
-              <motion.div
+              <motion.button
+                type="button"
                 key={block.label}
-                initial={{ opacity: 0, scale: 0.9 }}
-                whileInView={{ opacity: 1, scale: 1 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.5, delay: index * 0.1 }}
-                className="glass-card-lilac rounded-2xl p-4 sm:p-6 text-center border-gold-thin flex flex-col justify-center items-center relative overflow-hidden shadow-lg"
+                onClick={() => handleTimerBlockClick(block.label)}
+                initial={{ opacity: 0, y: 40, scale: 0.92 }}
+                whileInView={{ opacity: 1, y: 0, scale: 1 }}
+                viewport={{ once: true, margin: '-40px' }}
+                transition={{
+                  duration: 0.65,
+                  delay: index * 0.12,
+                  ease: [0.22, 1, 0.36, 1],
+                }}
+                className="group glass-card-lilac rounded-2xl p-4 sm:p-6 text-center border-gold-thin flex flex-col justify-center items-center relative overflow-hidden shadow-lg transition-all hover:scale-[1.05] hover:border-amber-400 hover:shadow-[0_0_25px_rgba(245,158,11,0.35)] active:scale-95 duration-300 cursor-pointer"
+                title={`Toca para celebrar (${block.label})`}
               >
                 {/* Gold foil top bar */}
-                <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-amber-400 via-amber-200 to-amber-500 opacity-90" />
+                <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-amber-400 via-amber-200 to-amber-500 opacity-90 group-hover:h-1.5 transition-all" />
 
-                <span className="text-4xl sm:text-6xl font-serif font-extrabold text-white tracking-tight drop-shadow-md">
+                <span className="text-4xl sm:text-6xl font-serif font-extrabold text-white tracking-tight drop-shadow-md group-hover:text-amber-200 transition-colors">
                   {String(block.value).padStart(2, '0')}
                 </span>
-                <span className="text-xs sm:text-sm font-bold uppercase tracking-widest text-amber-300 mt-2">
-                  {block.label}
+                <span className="text-xs sm:text-sm font-bold uppercase tracking-widest text-amber-300 mt-2 flex items-center space-x-1">
+                  <span>{block.label}</span>
+                  <Sparkles className="w-3 h-3 text-amber-400 opacity-0 group-hover:opacity-100 transition-opacity" />
                 </span>
-              </motion.div>
+              </motion.button>
             ))}
           </div>
         )}
 
-        {/* Add to Calendar Buttons */}
+        {/* Add to Calendar & Celebration Buttons */}
         <motion.div
-          initial={{ opacity: 0, y: 15 }}
+          initial={{ opacity: 0, y: 25 }}
           whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.6, delay: 0.4 }}
+          viewport={{ once: true, margin: '-40px' }}
+          transition={{ duration: 0.7, delay: 0.3, ease: [0.22, 1, 0.36, 1] }}
           className="flex flex-wrap items-center justify-center gap-3"
         >
           <button
+            type="button"
+            onClick={() => triggerGoldenConfettiRain(4000)}
+            className="px-5 py-3 rounded-full border-2 border-amber-300 bg-gradient-to-r from-amber-500/20 via-purple-900 to-amber-500/20 hover:from-amber-500/30 text-amber-200 hover:text-white font-bold text-xs sm:text-sm tracking-wider uppercase flex items-center space-x-2 transition-all shadow-[0_0_20px_rgba(245,158,11,0.25)] hover:scale-105 active:scale-95 cursor-pointer"
+            title="Lanzar Lluvia de Confeti Dorado"
+          >
+            <PartyPopper className="w-4 h-4 text-amber-300 animate-bounce" />
+            <span>Lluvia Dorada ✨</span>
+          </button>
+
+          <button
             onClick={handleAddToCalendar}
-            className="px-5 py-3 rounded-full border-2 border-amber-400 bg-purple-950/80 hover:bg-purple-900 text-amber-200 font-bold text-xs sm:text-sm tracking-wider uppercase flex items-center space-x-2 transition-all shadow-lg active:scale-95 hover:border-amber-300"
+            className="px-5 py-3 rounded-full border-2 border-amber-400 bg-purple-950/80 hover:bg-purple-900 text-amber-200 font-bold text-xs sm:text-sm tracking-wider uppercase flex items-center space-x-2 transition-all shadow-lg hover:scale-105 active:scale-95 hover:border-amber-300 cursor-pointer"
           >
             <Calendar className="w-4 h-4 text-amber-400" />
             <span>Google Calendar</span>
@@ -191,7 +234,7 @@ export const CountdownSection: React.FC<CountdownSectionProps> = ({ event }) => 
 
           <button
             onClick={handleDownloadICS}
-            className="px-5 py-3 rounded-full border-2 border-purple-400/60 bg-purple-950/80 hover:bg-purple-900 text-purple-200 hover:text-white font-bold text-xs sm:text-sm tracking-wider uppercase flex items-center space-x-2 transition-all shadow-lg active:scale-95 hover:border-purple-300"
+            className="px-5 py-3 rounded-full border-2 border-purple-400/60 bg-purple-950/80 hover:bg-purple-900 text-purple-200 hover:text-white font-bold text-xs sm:text-sm tracking-wider uppercase flex items-center space-x-2 transition-all shadow-lg hover:scale-105 active:scale-95 hover:border-purple-300 cursor-pointer"
           >
             <Calendar className="w-4 h-4 text-purple-300" />
             <span>Apple / Outlook (.ics)</span>
