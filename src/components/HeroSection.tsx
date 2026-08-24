@@ -1,9 +1,10 @@
 import React from 'react';
 import { motion } from 'motion/react';
-import { Award, ChevronDown, Calendar, MapPin, Sparkles, HeartHandshake, ShieldCheck, CheckCircle2, PartyPopper } from 'lucide-react';
+import { Award, ChevronDown, Calendar, MapPin, Sparkles, HeartHandshake, ShieldCheck, CheckCircle2, PartyPopper, Smartphone, Monitor } from 'lucide-react';
 import { EventDetails } from '../types';
 import { useGuestRsvp } from '../utils/rsvpStorage';
 import { triggerGoldenConfettiRain } from '../utils/goldenConfetti';
+import { useDeviceDetection } from '../hooks/useDeviceDetection';
 
 interface HeroSectionProps {
   event: EventDetails;
@@ -19,6 +20,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
   onConfirmClick,
 }) => {
   const { isConfirmed, record } = useGuestRsvp(guestName);
+  const device = useDeviceDetection();
 
   const handleHeroConfirmClick = () => {
     triggerGoldenConfettiRain(3500);
@@ -56,25 +58,30 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
   };
 
   return (
-    <section id="inicio" className="relative min-h-screen flex items-center justify-center pt-24 pb-16 px-4 overflow-hidden bg-transparent">
+    <section
+      id="inicio"
+      className={`relative min-h-screen flex items-center justify-center overflow-hidden bg-transparent ${
+        device.isMobile ? 'pt-20 pb-12 px-3' : device.isTablet ? 'pt-24 pb-16 px-6' : 'pt-28 pb-20 px-8'
+      }`}
+    >
       {/* Gentle background gold/purple lighting ambient glows */}
       <motion.div
         initial={{ opacity: 0, scale: 0.8 }}
         animate={{ opacity: 1, scale: 1 }}
         transition={{ duration: 1.5, ease: 'easeOut' }}
-        className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[350px] sm:w-[550px] h-[350px] sm:h-[550px] bg-amber-500/15 rounded-full blur-[140px] pointer-events-none"
+        className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[320px] sm:w-[550px] h-[320px] sm:h-[550px] bg-amber-500/15 rounded-full blur-[140px] pointer-events-none"
       />
       <motion.div
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ duration: 2, delay: 0.3 }}
-        className="absolute top-1/3 left-1/4 w-[250px] h-[250px] bg-purple-600/20 rounded-full blur-[120px] pointer-events-none"
+        className="absolute top-1/3 left-1/4 w-[220px] sm:w-[280px] h-[220px] sm:h-[280px] bg-purple-600/20 rounded-full blur-[120px] pointer-events-none"
       />
       <motion.div
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ duration: 2, delay: 0.5 }}
-        className="absolute bottom-10 right-1/4 w-[300px] h-[300px] bg-amber-400/15 rounded-full blur-[120px] pointer-events-none"
+        className="absolute bottom-10 right-1/4 w-[260px] sm:w-[320px] h-[260px] sm:h-[320px] bg-amber-400/15 rounded-full blur-[120px] pointer-events-none"
       />
 
       {/* Main Luxury Dark Glass Invitation Card Frame */}
@@ -82,12 +89,28 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
         variants={containerVariants}
         initial="hidden"
         animate="visible"
-        className="relative z-10 max-w-3xl w-full mx-auto text-center glass-card-light rounded-3xl p-6 sm:p-12 border-gold-glow"
+        className={`relative z-10 max-w-3xl w-full mx-auto text-center glass-card-light rounded-3xl border-gold-glow ${
+          device.isSmallMobile
+            ? 'p-4 sm:p-6'
+            : device.isMobile
+            ? 'p-5 sm:p-8'
+            : 'p-8 sm:p-12'
+        }`}
       >
+        {/* Device optimization indicator badge */}
+        <div className="absolute top-3 right-4 hidden sm:flex items-center space-x-1 text-[10px] text-amber-300/60 font-semibold uppercase tracking-wider">
+          {device.isMobile ? (
+            <Smartphone className="w-3 h-3 text-amber-400" />
+          ) : (
+            <Monitor className="w-3 h-3 text-amber-400" />
+          )}
+          <span>{device.deviceType}</span>
+        </div>
+
         {/* Gold Foil Crest Monogram */}
         <motion.div
           variants={itemVariants}
-          className="inline-flex flex-col items-center justify-center mb-6"
+          className={`inline-flex flex-col items-center justify-center ${device.isMobile ? 'mb-4' : 'mb-6'}`}
         >
           <button
             type="button"
@@ -95,15 +118,27 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
             className="group relative p-1 rounded-full bg-gradient-to-tr from-amber-600 via-amber-300 to-amber-700 shadow-[0_0_30px_rgba(245,158,11,0.4)] hover:shadow-[0_0_45px_rgba(245,158,11,0.7)] active:scale-95 transition-all duration-300 cursor-pointer"
             title="¡Toca para celebrar con confeti dorado!"
           >
-            <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-[#16072e] flex items-center justify-center border-2 border-amber-300 group-hover:scale-105 transition-transform duration-300">
-              <Award className="w-10 h-10 sm:w-12 sm:h-12 text-amber-400 group-hover:rotate-12 transition-transform duration-300" />
+            <div
+              className={`rounded-full bg-[#16072e] flex items-center justify-center border-2 border-amber-300 group-hover:scale-105 transition-transform duration-300 ${
+                device.isSmallMobile
+                  ? 'w-16 h-16'
+                  : device.isMobile
+                  ? 'w-18 h-18 sm:w-20 sm:h-20'
+                  : 'w-24 h-24'
+              }`}
+            >
+              <Award
+                className={`text-amber-400 group-hover:rotate-12 transition-transform duration-300 ${
+                  device.isMobile ? 'w-8 h-8 sm:w-10 sm:h-10' : 'w-12 h-12'
+                }`}
+              />
             </div>
             {/* Sparkle badge */}
-            <span className="absolute -bottom-1 -right-1 bg-amber-400 text-purple-950 p-1.5 rounded-full text-[10px] font-black shadow-lg animate-bounce">
-              <Sparkles className="w-3.5 h-3.5" />
+            <span className="absolute -bottom-1 -right-1 bg-amber-400 text-purple-950 p-1 rounded-full text-[10px] font-black shadow-lg animate-bounce">
+              <Sparkles className="w-3 h-3" />
             </span>
           </button>
-          <span className="text-[10px] text-amber-300/80 font-bold uppercase tracking-widest mt-2 flex items-center space-x-1">
+          <span className="text-[10px] text-amber-300/80 font-bold uppercase tracking-widest mt-1.5 flex items-center space-x-1">
             <Sparkles className="w-3 h-3 text-amber-400" />
             <span>Toca el escudo para celebrar</span>
           </span>
@@ -112,19 +147,31 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
         {/* Subtitle / Category Badge */}
         <motion.div
           variants={itemVariants}
-          className="inline-flex items-center space-x-2 px-4 py-1.5 rounded-full bg-purple-950/80 border border-amber-400/50 mb-6 shadow-md"
+          className={`inline-flex items-center space-x-1.5 sm:space-x-2 px-3.5 sm:px-4 py-1 sm:py-1.5 rounded-full bg-purple-950/80 border border-amber-400/50 shadow-md ${
+            device.isMobile ? 'mb-4' : 'mb-6'
+          }`}
         >
-          <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-          <span className="text-xs sm:text-sm font-bold tracking-widest text-amber-200 uppercase">
+          <Sparkles className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-amber-400" />
+          <span
+            className={`font-bold tracking-widest text-amber-200 uppercase ${
+              device.isSmallMobile ? 'text-[10px]' : device.isMobile ? 'text-xs' : 'text-sm'
+            }`}
+          >
             Invitación de Gala Exclusiva
           </span>
-          <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+          <Sparkles className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-amber-400" />
         </motion.div>
 
         {/* Main Title */}
         <motion.h1
           variants={itemVariants}
-          className="text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight mb-3 text-white leading-tight drop-shadow-md"
+          className={`font-extrabold tracking-tight text-white leading-tight drop-shadow-md ${
+            device.isSmallMobile
+              ? 'text-2xl mb-2'
+              : device.isMobile
+              ? 'text-3xl sm:text-4xl mb-3'
+              : 'text-4xl sm:text-5xl lg:text-6xl mb-3'
+          }`}
         >
           MI GRADUACIÓN
         </motion.h1>
@@ -132,15 +179,35 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
         {/* Graduate Name */}
         <motion.div
           variants={itemVariants}
-          className="py-2 mb-3"
+          className={`py-1 sm:py-2 ${device.isMobile ? 'mb-2' : 'mb-3'}`}
         >
-          <h2 className="text-2xl sm:text-4xl lg:text-5xl font-serif font-bold text-gold-gradient drop-shadow-md">
+          <h2
+            className={`font-serif font-bold text-gold-gradient drop-shadow-md leading-tight ${
+              device.isSmallMobile
+                ? 'text-2xl'
+                : device.isMobile
+                ? 'text-2xl sm:text-3xl'
+                : 'text-3xl sm:text-4xl lg:text-5xl'
+            }`}
+          >
             {event.graduateName}
           </h2>
-          <p className="text-base sm:text-xl font-bold text-purple-200 mt-2 tracking-wider">
+          <p
+            className={`font-bold text-purple-200 tracking-wider ${
+              device.isSmallMobile
+                ? 'text-sm mt-1'
+                : device.isMobile
+                ? 'text-base mt-1.5'
+                : 'text-lg sm:text-xl mt-2'
+            }`}
+          >
             {event.degreeName}
           </p>
-          <p className="text-xs sm:text-sm text-amber-300 font-semibold tracking-widest uppercase mt-1">
+          <p
+            className={`text-amber-300 font-semibold tracking-widest uppercase mt-1 ${
+              device.isSmallMobile ? 'text-[11px]' : 'text-xs sm:text-sm'
+            }`}
+          >
             {event.universityOrSchool}
           </p>
         </motion.div>
@@ -203,10 +270,16 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
         {/* Inspirational Quote */}
         <motion.blockquote
           variants={itemVariants}
-          className="italic text-base sm:text-xl font-quote text-purple-100 max-w-xl mx-auto mb-8 px-4 leading-relaxed font-semibold"
+          className={`italic font-quote text-purple-100 max-w-xl mx-auto px-2 sm:px-4 leading-relaxed font-semibold ${
+            device.isMobile ? 'text-sm sm:text-base mb-5' : 'text-lg sm:text-xl mb-8'
+          }`}
         >
           "{event.quoteText}"
-          <footer className="text-xs sm:text-sm font-sans not-italic text-amber-300 mt-2 tracking-widest uppercase font-bold">
+          <footer
+            className={`font-sans not-italic text-amber-300 tracking-widest uppercase font-bold ${
+              device.isMobile ? 'text-[11px] mt-1.5' : 'text-xs sm:text-sm mt-2'
+            }`}
+          >
             — {event.quoteAuthor}
           </footer>
         </motion.blockquote>
@@ -214,27 +287,37 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
         {/* Key Event Badges (Date & Venue) */}
         <motion.div
           variants={itemVariants}
-          className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-lg mx-auto mb-8 text-left"
+          className={`grid grid-cols-1 sm:grid-cols-2 max-w-lg mx-auto text-left ${
+            device.isMobile ? 'gap-2.5 mb-5' : 'gap-4 mb-8'
+          }`}
         >
-          <div className="p-4 rounded-2xl glass-card-lilac border border-purple-400/40 flex items-center space-x-3 transition-transform hover:scale-[1.02] duration-300">
-            <div className="p-2.5 rounded-xl bg-purple-900/90 text-amber-300 border border-amber-400/60 shrink-0">
-              <Calendar className="w-5 h-5" />
+          <div
+            className={`rounded-2xl glass-card-lilac border border-purple-400/40 flex items-center space-x-3 transition-transform hover:scale-[1.02] duration-300 ${
+              device.isMobile ? 'p-3' : 'p-4'
+            }`}
+          >
+            <div className="p-2 sm:p-2.5 rounded-xl bg-purple-900/90 text-amber-300 border border-amber-400/60 shrink-0">
+              <Calendar className={`${device.isMobile ? 'w-4 h-4' : 'w-5 h-5'}`} />
             </div>
             <div>
-              <p className="text-xs text-amber-300 font-bold uppercase tracking-wider">Fecha y Hora</p>
-              <p className="text-sm sm:text-base font-extrabold text-white">
+              <p className="text-[10px] sm:text-xs text-amber-300 font-bold uppercase tracking-wider">Fecha y Hora</p>
+              <p className="text-xs sm:text-sm md:text-base font-extrabold text-white">
                 {event.eventDateDisplay} • {event.eventTimeDisplay}
               </p>
             </div>
           </div>
 
-          <div className="p-4 rounded-2xl glass-card-lilac border border-purple-400/40 flex items-center space-x-3 transition-transform hover:scale-[1.02] duration-300">
-            <div className="p-2.5 rounded-xl bg-purple-900/90 text-amber-300 border border-amber-400/60 shrink-0">
-              <MapPin className="w-5 h-5" />
+          <div
+            className={`rounded-2xl glass-card-lilac border border-purple-400/40 flex items-center space-x-3 transition-transform hover:scale-[1.02] duration-300 ${
+              device.isMobile ? 'p-3' : 'p-4'
+            }`}
+          >
+            <div className="p-2 sm:p-2.5 rounded-xl bg-purple-900/90 text-amber-300 border border-amber-400/60 shrink-0">
+              <MapPin className={`${device.isMobile ? 'w-4 h-4' : 'w-5 h-5'}`} />
             </div>
             <div>
-              <p className="text-xs text-amber-300 font-bold uppercase tracking-wider">Lugar del Evento</p>
-              <p className="text-sm sm:text-base font-extrabold text-white truncate max-w-[180px]">
+              <p className="text-[10px] sm:text-xs text-amber-300 font-bold uppercase tracking-wider">Lugar del Evento</p>
+              <p className="text-xs sm:text-sm md:text-base font-extrabold text-white truncate max-w-[180px] sm:max-w-[200px]">
                 {event.venueName}
               </p>
             </div>
@@ -244,21 +327,25 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
         {/* Authorized Guest List Notice */}
         <motion.div
           variants={itemVariants}
-          className="inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-full bg-amber-950/70 border border-amber-500/40 text-amber-200 text-xs font-semibold mb-8 shadow-inner"
+          className={`inline-flex items-center space-x-2 rounded-full bg-amber-950/70 border border-amber-500/40 text-amber-200 font-semibold shadow-inner ${
+            device.isMobile ? 'px-3 py-1 text-[11px] mb-5' : 'px-3.5 py-1.5 text-xs mb-8'
+          }`}
         >
-          <ShieldCheck className="w-4 h-4 text-amber-400" />
-          <span>Evento con lista de invitados autorizados y cupos estrictos</span>
+          <ShieldCheck className={`${device.isMobile ? 'w-3.5 h-3.5' : 'w-4 h-4'} text-amber-400 shrink-0`} />
+          <span>Evento con lista de invitados y cupos reservados</span>
         </motion.div>
 
         {/* Action Buttons */}
         <motion.div
           variants={itemVariants}
-          className="flex flex-wrap items-center justify-center gap-3 sm:gap-4"
+          className={`flex flex-wrap items-center justify-center ${device.isMobile ? 'gap-2.5' : 'gap-3 sm:gap-4'}`}
         >
           <button
             type="button"
             onClick={() => triggerGoldenConfettiRain(4500)}
-            className="w-full sm:w-auto px-6 py-3.5 rounded-full bg-gradient-to-r from-amber-400 via-amber-300 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-purple-950 uppercase text-xs sm:text-sm font-extrabold tracking-wider flex items-center justify-center space-x-2 shadow-[0_0_25px_rgba(245,158,11,0.5)] hover:shadow-[0_0_35px_rgba(245,158,11,0.8)] hover:scale-105 active:scale-95 transition-all cursor-pointer border border-amber-200"
+            className={`w-full sm:w-auto rounded-full bg-gradient-to-r from-amber-400 via-amber-300 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-purple-950 uppercase font-extrabold tracking-wider flex items-center justify-center space-x-2 shadow-[0_0_25px_rgba(245,158,11,0.5)] hover:shadow-[0_0_35px_rgba(245,158,11,0.8)] hover:scale-105 active:scale-95 transition-all cursor-pointer border border-amber-200 ${
+              device.isMobile ? 'px-5 py-3 text-xs' : 'px-6 py-3.5 text-xs sm:text-sm'
+            }`}
             title="Lanzar Lluvia de Confeti Dorado"
           >
             <PartyPopper className="w-4 h-4 text-purple-950 animate-bounce" />
@@ -268,7 +355,9 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
           <a
             href="#contador"
             onClick={() => triggerGoldenConfettiRain(2500)}
-            className="w-full sm:w-auto px-7 py-3.5 rounded-full btn-gold uppercase text-xs sm:text-sm font-bold tracking-widest flex items-center justify-center space-x-2 shadow-lg hover:scale-105 active:scale-95 transition-all cursor-pointer"
+            className={`w-full sm:w-auto rounded-full btn-gold uppercase font-bold tracking-widest flex items-center justify-center space-x-2 shadow-lg hover:scale-105 active:scale-95 transition-all cursor-pointer ${
+              device.isMobile ? 'px-5 py-3 text-xs' : 'px-7 py-3.5 text-xs sm:text-sm'
+            }`}
           >
             <span>Ver Invitación</span>
             <ChevronDown className="w-4 h-4 animate-bounce" />
@@ -277,7 +366,9 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
           <button
             type="button"
             onClick={handleHeroConfirmClick}
-            className="w-full sm:w-auto px-7 py-3.5 rounded-full btn-purple uppercase text-xs sm:text-sm font-bold tracking-widest flex items-center justify-center space-x-2 shadow-lg hover:scale-105 active:scale-95 transition-all cursor-pointer"
+            className={`w-full sm:w-auto rounded-full btn-purple uppercase font-bold tracking-widest flex items-center justify-center space-x-2 shadow-lg hover:scale-105 active:scale-95 transition-all cursor-pointer ${
+              device.isMobile ? 'px-5 py-3 text-xs' : 'px-7 py-3.5 text-xs sm:text-sm'
+            }`}
           >
             <HeartHandshake className="w-4 h-4 text-amber-300" />
             <span>Confirmar Asistencia</span>

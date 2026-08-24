@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
-import { Settings, Save, X, RotateCcw } from 'lucide-react';
+import { Settings, Save, X, RotateCcw, Smartphone, Tablet, Monitor, Sparkles } from 'lucide-react';
 import { EventDetails } from '../types';
+import { useDeviceDetection, DeviceType } from '../hooks/useDeviceDetection';
 
 interface CustomizeModalProps {
   isOpen: boolean;
@@ -19,6 +20,7 @@ export const CustomizeModal: React.FC<CustomizeModalProps> = ({
   onReset,
 }) => {
   const [formData, setFormData] = useState<EventDetails>(eventDetails);
+  const { deviceType, overrideType, setManualDeviceOverride } = useDeviceDetection();
 
   if (!isOpen) return null;
 
@@ -57,6 +59,71 @@ export const CustomizeModal: React.FC<CustomizeModalProps> = ({
               Personalizar Datos de la Invitación
             </h3>
             <p className="text-xs text-purple-200">Edita los textos y detalles de graduación</p>
+          </div>
+        </div>
+
+        {/* Device Mode Selector & Auto-Detection Indicator */}
+        <div className="mb-5 p-3.5 rounded-2xl bg-purple-950/90 border border-amber-400/50">
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-xs font-bold text-amber-300 flex items-center space-x-1.5">
+              <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+              <span>Detección de Dispositivo & Escala Visual</span>
+            </span>
+            <span className="text-[10px] text-purple-300 font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-purple-900 border border-purple-400/40">
+              Activo: {overrideType ? `${overrideType} (manual)` : `${deviceType} (auto)`}
+            </span>
+          </div>
+          <p className="text-[11px] text-purple-200/90 mb-2.5">
+            La invitación ajusta automáticamente tipografía, espaciado y botones según la pantalla. Puedes forzar un modo para previsualizar:
+          </p>
+          <div className="grid grid-cols-4 gap-1.5 text-xs font-bold">
+            <button
+              type="button"
+              onClick={() => setManualDeviceOverride(null)}
+              className={`py-1.5 px-2 rounded-lg border transition-all text-center ${
+                overrideType === null
+                  ? 'bg-amber-400 text-purple-950 border-amber-300 shadow-md font-extrabold'
+                  : 'bg-purple-900/60 text-purple-200 border-purple-500/30 hover:border-amber-400/60'
+              }`}
+            >
+              🔄 Auto
+            </button>
+            <button
+              type="button"
+              onClick={() => setManualDeviceOverride('mobile')}
+              className={`py-1.5 px-2 rounded-lg border transition-all flex items-center justify-center space-x-1 ${
+                overrideType === 'mobile'
+                  ? 'bg-amber-400 text-purple-950 border-amber-300 shadow-md font-extrabold'
+                  : 'bg-purple-900/60 text-purple-200 border-purple-500/30 hover:border-amber-400/60'
+              }`}
+            >
+              <Smartphone className="w-3 h-3" />
+              <span>Móvil</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setManualDeviceOverride('tablet')}
+              className={`py-1.5 px-2 rounded-lg border transition-all flex items-center justify-center space-x-1 ${
+                overrideType === 'tablet'
+                  ? 'bg-amber-400 text-purple-950 border-amber-300 shadow-md font-extrabold'
+                  : 'bg-purple-900/60 text-purple-200 border-purple-500/30 hover:border-amber-400/60'
+              }`}
+            >
+              <Tablet className="w-3 h-3" />
+              <span>Tablet</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setManualDeviceOverride('desktop')}
+              className={`py-1.5 px-2 rounded-lg border transition-all flex items-center justify-center space-x-1 ${
+                overrideType === 'desktop'
+                  ? 'bg-amber-400 text-purple-950 border-amber-300 shadow-md font-extrabold'
+                  : 'bg-purple-900/60 text-purple-200 border-purple-500/30 hover:border-amber-400/60'
+              }`}
+            >
+              <Monitor className="w-3 h-3" />
+              <span>PC</span>
+            </button>
           </div>
         </div>
 

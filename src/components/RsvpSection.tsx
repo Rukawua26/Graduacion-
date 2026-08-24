@@ -31,6 +31,7 @@ import { VipPassModal } from './VipPassModal';
 import { ConfirmationToast, ToastNotificationData } from './ConfirmationToast';
 import { CalendarQrModal } from './CalendarQrModal';
 import { triggerGoldenConfettiRain } from '../utils/goldenConfetti';
+import { useDeviceDetection } from '../hooks/useDeviceDetection';
 import {
   saveRsvpRecord,
   getGuestRsvpStatus,
@@ -50,6 +51,7 @@ export const RsvpSection: React.FC<RsvpSectionProps> = ({
   initialGuestName = '',
   initialPhone = '',
 }) => {
+  const device = useDeviceDetection();
   // Input states
   const [inputName, setInputName] = useState(initialGuestName);
   const [inputPhone, setInputPhone] = useState(initialPhone);
@@ -327,7 +329,12 @@ export const RsvpSection: React.FC<RsvpSectionProps> = ({
   const isConfirmedGuest = Boolean(savedRsvpRecord || verifiedGuest?.confirmed);
 
   return (
-    <section id="rsvp" className="py-20 px-4 relative z-10 bg-transparent">
+    <section
+      id="rsvp"
+      className={`relative z-10 bg-transparent ${
+        device.isMobile ? 'py-12 px-3' : device.isTablet ? 'py-16 px-6' : 'py-20 px-4'
+      }`}
+    >
       <div className="max-w-3xl mx-auto">
         {/* Section Header */}
         <motion.div
@@ -335,16 +342,28 @@ export const RsvpSection: React.FC<RsvpSectionProps> = ({
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: '-50px' }}
           transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
-          className="text-center mb-12"
+          className={`text-center ${device.isMobile ? 'mb-8' : 'mb-12'}`}
         >
           <div className="inline-flex items-center space-x-2 px-3.5 py-1 rounded-full bg-purple-950/80 border border-amber-400/50 mb-3 text-xs font-bold uppercase tracking-widest text-amber-200 shadow-md">
             <ShieldCheck className="w-4 h-4 text-amber-400" />
             <span>Validación Segura de Invitados</span>
           </div>
-          <h2 className="text-3xl sm:text-5xl font-extrabold text-white mb-3 drop-shadow-md">
+          <h2
+            className={`font-extrabold text-white drop-shadow-md leading-tight ${
+              device.isSmallMobile
+                ? 'text-2xl mb-2'
+                : device.isMobile
+                ? 'text-3xl mb-2.5'
+                : 'text-3xl sm:text-5xl mb-3'
+            }`}
+          >
             CONFIRMACIÓN DE ASISTENCIA (RSVP)
           </h2>
-          <p className="text-purple-200 text-sm sm:text-base max-w-xl mx-auto font-medium mb-4">
+          <p
+            className={`text-purple-200 max-w-xl mx-auto font-medium ${
+              device.isMobile ? 'text-xs sm:text-sm mb-3' : 'text-sm sm:text-base mb-4'
+            }`}
+          >
             Por control de aforo y seguridad del evento, ingresa tu nombre y teléfono registrados para verificar tus cupos asignados.
           </p>
 
@@ -352,7 +371,9 @@ export const RsvpSection: React.FC<RsvpSectionProps> = ({
           <div className="flex justify-center">
             <button
               onClick={() => setShowCalendarQr(true)}
-              className="inline-flex items-center space-x-2 px-4 py-1.5 rounded-full bg-purple-950/90 hover:bg-purple-900 border border-amber-400/60 text-amber-300 hover:text-amber-200 text-xs font-bold transition-all shadow-md active:scale-95 cursor-pointer hover:border-amber-300"
+              className={`inline-flex items-center space-x-2 rounded-full bg-purple-950/90 hover:bg-purple-900 border border-amber-400/60 text-amber-300 hover:text-amber-200 font-bold transition-all shadow-md active:scale-95 cursor-pointer hover:border-amber-300 ${
+                device.isMobile ? 'px-3.5 py-1 text-[11px]' : 'px-4 py-1.5 text-xs'
+              }`}
             >
               <QrCode className="w-3.5 h-3.5 text-amber-400" />
               <span>Escanear y Guardar en Calendario (QR)</span>
@@ -367,7 +388,9 @@ export const RsvpSection: React.FC<RsvpSectionProps> = ({
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: '-40px' }}
           transition={{ duration: 0.8, delay: 0.15, ease: [0.22, 1, 0.36, 1] }}
-          className="glass-card-light rounded-3xl p-6 sm:p-10 border-gold-glow shadow-2xl relative overflow-hidden"
+          className={`glass-card-light rounded-3xl border-gold-glow shadow-2xl relative overflow-hidden ${
+            device.isSmallMobile ? 'p-4 sm:p-6' : device.isMobile ? 'p-5 sm:p-8' : 'p-6 sm:p-10'
+          }`}
         >
           {/* Gold Decorative Corner Banner */}
           <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-bl from-amber-400/20 via-amber-300/10 to-transparent pointer-events-none" />

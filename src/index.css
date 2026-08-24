@@ -2,11 +2,40 @@
 @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;800;900&family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Montserrat:wght@300;400;500;600;700&display=swap');
 
 @layer base {
+  :root {
+    --app-hero-title-size: clamp(1.75rem, 5vw + 1rem, 3.75rem);
+    --app-graduate-name-size: clamp(1.5rem, 4.5vw + 0.8rem, 3.25rem);
+    --app-section-title-size: clamp(1.35rem, 3.5vw + 0.5rem, 2.5rem);
+    --app-card-padding: clamp(1rem, 3vw, 3rem);
+    --app-section-spacing: clamp(3rem, 7vw, 6.5rem);
+    --app-grid-gap: clamp(0.75rem, 2vw, 1.75rem);
+  }
+
+  /* Specific enhancements when mobile is active */
+  [data-device="mobile"] {
+    --app-hero-title-size: clamp(1.75rem, 7vw, 2.5rem);
+    --app-graduate-name-size: clamp(1.5rem, 6.5vw, 2.25rem);
+    --app-section-title-size: clamp(1.35rem, 5vw, 1.85rem);
+    --app-card-padding: 1.15rem;
+    --app-section-spacing: 3.5rem;
+    --app-grid-gap: 0.85rem;
+  }
+
+  [data-device="desktop"] {
+    --app-hero-title-size: 3.75rem;
+    --app-graduate-name-size: 3.25rem;
+    --app-section-title-size: 2.5rem;
+    --app-card-padding: 2.75rem;
+    --app-section-spacing: 6rem;
+    --app-grid-gap: 1.5rem;
+  }
+
   body {
     font-family: 'Montserrat', sans-serif;
     background-color: #120726;
     color: #f8fafc;
     overflow-x: hidden;
+    -webkit-tap-highlight-color: transparent;
   }
   
   h1, h2, h3, .font-serif-luxury {

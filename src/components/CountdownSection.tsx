@@ -3,6 +3,7 @@ import { motion } from 'motion/react';
 import { Clock, Calendar, Sparkles, CheckCircle2, PartyPopper } from 'lucide-react';
 import { EventDetails } from '../types';
 import { triggerGoldenConfettiRain } from '../utils/goldenConfetti';
+import { useDeviceDetection } from '../hooks/useDeviceDetection';
 
 interface CountdownSectionProps {
   event: EventDetails;
@@ -17,6 +18,7 @@ interface TimeLeft {
 }
 
 export const CountdownSection: React.FC<CountdownSectionProps> = ({ event }) => {
+  const device = useDeviceDetection();
   const [timeLeft, setTimeLeft] = useState<TimeLeft>({
     days: 0,
     hours: 0,
@@ -123,7 +125,12 @@ export const CountdownSection: React.FC<CountdownSectionProps> = ({ event }) => 
   ];
 
   return (
-    <section id="contador" className="py-20 px-4 relative z-10 bg-transparent">
+    <section
+      id="contador"
+      className={`relative z-10 bg-transparent ${
+        device.isMobile ? 'py-12 px-3' : device.isTablet ? 'py-16 px-6' : 'py-20 px-4'
+      }`}
+    >
       <div className="max-w-4xl mx-auto text-center">
         {/* Section Header */}
         <motion.div
@@ -131,16 +138,28 @@ export const CountdownSection: React.FC<CountdownSectionProps> = ({ event }) => 
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: '-50px' }}
           transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
-          className="mb-12"
+          className={device.isMobile ? 'mb-8' : 'mb-12'}
         >
           <div className="inline-flex items-center space-x-2 px-3.5 py-1 rounded-full bg-purple-950/80 border border-amber-400/50 mb-3 text-xs font-bold uppercase tracking-widest text-amber-200 shadow-md">
             <Clock className="w-3.5 h-3.5 text-amber-400" />
             <span>Tiempo Restante</span>
           </div>
-          <h2 className="text-3xl sm:text-5xl font-extrabold text-white mb-3 drop-shadow-md">
+          <h2
+            className={`font-extrabold text-white drop-shadow-md leading-tight ${
+              device.isSmallMobile
+                ? 'text-2xl mb-2'
+                : device.isMobile
+                ? 'text-3xl mb-2.5'
+                : 'text-4xl sm:text-5xl mb-3'
+            }`}
+          >
             CUENTA REGRESIVA
           </h2>
-          <p className="text-purple-200 text-sm sm:text-base max-w-xl mx-auto font-medium">
+          <p
+            className={`text-purple-200 max-w-xl mx-auto font-medium ${
+              device.isMobile ? 'text-xs sm:text-sm' : 'text-sm sm:text-base'
+            }`}
+          >
             Nos acercamos a esta gran noche. Reserva la fecha en tu agenda para el{' '}
             <span className="text-amber-300 font-bold">{event.eventDateDisplay}</span> a las{' '}
             <span className="text-amber-300 font-bold">{event.eventTimeDisplay}</span>.
@@ -154,10 +173,12 @@ export const CountdownSection: React.FC<CountdownSectionProps> = ({ event }) => 
             whileInView={{ opacity: 1, scale: 1, y: 0 }}
             viewport={{ once: true, margin: '-50px' }}
             transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-            className="glass-card-light p-8 rounded-3xl max-w-md mx-auto border-gold-glow text-center shadow-[0_0_40px_rgba(245,158,11,0.3)] mb-8"
+            className={`glass-card-light rounded-3xl max-w-md mx-auto border-gold-glow text-center shadow-[0_0_40px_rgba(245,158,11,0.3)] mb-8 ${
+              device.isMobile ? 'p-5' : 'p-8'
+            }`}
           >
-            <CheckCircle2 className="w-12 h-12 text-emerald-400 mx-auto mb-3" />
-            <h3 className="text-2xl font-bold text-white mb-1 font-serif">
+            <CheckCircle2 className={`${device.isMobile ? 'w-10 h-10' : 'w-12 h-12'} text-emerald-400 mx-auto mb-3`} />
+            <h3 className={`font-bold text-white mb-1 font-serif ${device.isMobile ? 'text-xl' : 'text-2xl'}`}>
               ¡Llegó el Gran Día!
             </h3>
             <p className="text-purple-200 text-sm mb-5">
@@ -173,7 +194,11 @@ export const CountdownSection: React.FC<CountdownSectionProps> = ({ event }) => 
             </button>
           </motion.div>
         ) : (
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6 mb-10">
+          <div
+            className={`grid ${
+              device.isSmallMobile ? 'grid-cols-2 gap-2.5 mb-8' : device.isMobile ? 'grid-cols-2 gap-3 sm:gap-4 mb-8' : 'grid-cols-4 gap-4 sm:gap-6 mb-10'
+            }`}
+          >
             {timerBlocks.map((block, index) => (
               <motion.button
                 type="button"
@@ -187,16 +212,30 @@ export const CountdownSection: React.FC<CountdownSectionProps> = ({ event }) => 
                   delay: index * 0.12,
                   ease: [0.22, 1, 0.36, 1],
                 }}
-                className="group glass-card-lilac rounded-2xl p-4 sm:p-6 text-center border-gold-thin flex flex-col justify-center items-center relative overflow-hidden shadow-lg transition-all hover:scale-[1.05] hover:border-amber-400 hover:shadow-[0_0_25px_rgba(245,158,11,0.35)] active:scale-95 duration-300 cursor-pointer"
+                className={`group glass-card-lilac rounded-2xl text-center border-gold-thin flex flex-col justify-center items-center relative overflow-hidden shadow-lg transition-all hover:scale-[1.05] hover:border-amber-400 hover:shadow-[0_0_25px_rgba(245,158,11,0.35)] active:scale-95 duration-300 cursor-pointer ${
+                  device.isSmallMobile ? 'p-3' : device.isMobile ? 'p-4' : 'p-6'
+                }`}
                 title={`Toca para celebrar (${block.label})`}
               >
                 {/* Gold foil top bar */}
                 <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-amber-400 via-amber-200 to-amber-500 opacity-90 group-hover:h-1.5 transition-all" />
 
-                <span className="text-4xl sm:text-6xl font-serif font-extrabold text-white tracking-tight drop-shadow-md group-hover:text-amber-200 transition-colors">
+                <span
+                  className={`font-serif font-extrabold text-white tracking-tight drop-shadow-md group-hover:text-amber-200 transition-colors ${
+                    device.isSmallMobile
+                      ? 'text-3xl'
+                      : device.isMobile
+                      ? 'text-4xl'
+                      : 'text-5xl sm:text-6xl'
+                  }`}
+                >
                   {String(block.value).padStart(2, '0')}
                 </span>
-                <span className="text-xs sm:text-sm font-bold uppercase tracking-widest text-amber-300 mt-2 flex items-center space-x-1">
+                <span
+                  className={`font-bold uppercase tracking-widest text-amber-300 flex items-center space-x-1 ${
+                    device.isSmallMobile ? 'text-[11px] mt-1' : 'text-xs sm:text-sm mt-2'
+                  }`}
+                >
                   <span>{block.label}</span>
                   <Sparkles className="w-3 h-3 text-amber-400 opacity-0 group-hover:opacity-100 transition-opacity" />
                 </span>
@@ -211,12 +250,14 @@ export const CountdownSection: React.FC<CountdownSectionProps> = ({ event }) => 
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: '-40px' }}
           transition={{ duration: 0.7, delay: 0.3, ease: [0.22, 1, 0.36, 1] }}
-          className="flex flex-wrap items-center justify-center gap-3"
+          className={`flex flex-wrap items-center justify-center ${device.isMobile ? 'gap-2' : 'gap-3'}`}
         >
           <button
             type="button"
             onClick={() => triggerGoldenConfettiRain(4000)}
-            className="px-5 py-3 rounded-full border-2 border-amber-300 bg-gradient-to-r from-amber-500/20 via-purple-900 to-amber-500/20 hover:from-amber-500/30 text-amber-200 hover:text-white font-bold text-xs sm:text-sm tracking-wider uppercase flex items-center space-x-2 transition-all shadow-[0_0_20px_rgba(245,158,11,0.25)] hover:scale-105 active:scale-95 cursor-pointer"
+            className={`rounded-full border-2 border-amber-300 bg-gradient-to-r from-amber-500/20 via-purple-900 to-amber-500/20 hover:from-amber-500/30 text-amber-200 hover:text-white font-bold tracking-wider uppercase flex items-center space-x-2 transition-all shadow-[0_0_20px_rgba(245,158,11,0.25)] hover:scale-105 active:scale-95 cursor-pointer ${
+              device.isMobile ? 'px-4 py-2.5 text-xs' : 'px-5 py-3 text-xs sm:text-sm'
+            }`}
             title="Lanzar Lluvia de Confeti Dorado"
           >
             <PartyPopper className="w-4 h-4 text-amber-300 animate-bounce" />
@@ -225,7 +266,9 @@ export const CountdownSection: React.FC<CountdownSectionProps> = ({ event }) => 
 
           <button
             onClick={handleAddToCalendar}
-            className="px-5 py-3 rounded-full border-2 border-amber-400 bg-purple-950/80 hover:bg-purple-900 text-amber-200 font-bold text-xs sm:text-sm tracking-wider uppercase flex items-center space-x-2 transition-all shadow-lg hover:scale-105 active:scale-95 hover:border-amber-300 cursor-pointer"
+            className={`rounded-full border-2 border-amber-400 bg-purple-950/80 hover:bg-purple-900 text-amber-200 font-bold tracking-wider uppercase flex items-center space-x-2 transition-all shadow-lg hover:scale-105 active:scale-95 hover:border-amber-300 cursor-pointer ${
+              device.isMobile ? 'px-4 py-2.5 text-xs' : 'px-5 py-3 text-xs sm:text-sm'
+            }`}
           >
             <Calendar className="w-4 h-4 text-amber-400" />
             <span>Google Calendar</span>
@@ -234,7 +277,9 @@ export const CountdownSection: React.FC<CountdownSectionProps> = ({ event }) => 
 
           <button
             onClick={handleDownloadICS}
-            className="px-5 py-3 rounded-full border-2 border-purple-400/60 bg-purple-950/80 hover:bg-purple-900 text-purple-200 hover:text-white font-bold text-xs sm:text-sm tracking-wider uppercase flex items-center space-x-2 transition-all shadow-lg hover:scale-105 active:scale-95 hover:border-purple-300 cursor-pointer"
+            className={`rounded-full border-2 border-purple-400/60 bg-purple-950/80 hover:bg-purple-900 text-purple-200 hover:text-white font-bold tracking-wider uppercase flex items-center space-x-2 transition-all shadow-lg hover:scale-105 active:scale-95 hover:border-purple-300 cursor-pointer ${
+              device.isMobile ? 'px-4 py-2.5 text-xs' : 'px-5 py-3 text-xs sm:text-sm'
+            }`}
           >
             <Calendar className="w-4 h-4 text-purple-300" />
             <span>Apple / Outlook (.ics)</span>
@@ -244,3 +289,4 @@ export const CountdownSection: React.FC<CountdownSectionProps> = ({ event }) => 
     </section>
   );
 };
+
