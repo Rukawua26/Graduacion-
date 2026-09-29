@@ -49,11 +49,11 @@ export const CalendarQrModal: React.FC<CalendarQrModalProps> = ({
 
   const startIso = formatISOForCalendar(validStartDate);
   const endIso = formatISOForCalendar(validEndDate);
-  const gradName = event?.graduateName || 'Camila Alexandra Morales';
-  const degreeName = event?.degreeName || 'Licenciatura en Medicina & Cirugía';
-  const venue = event?.venueName || 'Hacienda San José - Salón Dorado';
-  const address = event?.venueAddress || 'Av. Las Palmas #450, Col. San Ángel';
-  const city = event?.venueCity || 'Ciudad de México';
+  const gradName = event?.graduateName || 'Miliangel Valeria Oñate Centeno';
+  const degreeName = event?.degreeName || 'Bachiller';
+  const venue = event?.venueName || 'Conjunto Encanto Caribe - Salón Social 2do Piso';
+  const address = event?.venueAddress || 'Calle 122 #9- 153';
+  const city = event?.venueCity || 'Barranquilla, Colombia';
 
   // Standard vCalendar payload recognized natively by iOS/Android camera scanners
   const vCalendarPayload = [
@@ -145,13 +145,13 @@ export const CalendarQrModal: React.FC<CalendarQrModalProps> = ({
           className="relative w-full max-w-lg my-6"
         >
           {/* Outer Royal Card Frame */}
-          <div className="rounded-3xl p-1 bg-gradient-to-b from-amber-300 via-amber-500 to-amber-600 shadow-[0_0_50px_rgba(245,158,11,0.4)]">
-            <div className="rounded-[22px] bg-[#16072e] border border-amber-400/50 p-6 sm:p-8 text-white relative overflow-hidden">
+          <div className="rounded-3xl p-1 bg-gradient-to-b from-slate-200 via-slate-400 to-slate-500 shadow-[0_0_50px_rgba(226,232,240,0.35)]">
+            <div className="rounded-[22px] bg-[#16072e] border border-slate-300/40 p-6 sm:p-8 text-white relative overflow-hidden">
               
               {/* Close Button */}
               <button
                 onClick={onClose}
-                className="absolute top-4 right-4 z-20 p-2 rounded-full bg-purple-950 text-amber-300 hover:bg-purple-900 border border-amber-400/50 shadow-lg transition-colors cursor-pointer"
+                className="absolute top-4 right-4 z-20 p-2 rounded-full bg-purple-950 text-purple-200 hover:bg-purple-900 border border-purple-400/50 shadow-lg transition-colors cursor-pointer"
                 aria-label="Cerrar ventana"
               >
                 <X className="w-5 h-5" />
@@ -159,17 +159,17 @@ export const CalendarQrModal: React.FC<CalendarQrModalProps> = ({
 
               {/* Header */}
               <div className="text-center mb-6">
-                <div className="mx-auto w-14 h-14 rounded-2xl bg-gradient-to-tr from-amber-500 to-amber-600 flex items-center justify-center text-purple-950 shadow-md mb-3">
+                <div className="mx-auto w-14 h-14 rounded-2xl bg-gradient-to-tr from-slate-200 to-slate-400 flex items-center justify-center text-purple-950 shadow-md mb-3">
                   <QrCode className="w-8 h-8 text-purple-950" />
                 </div>
 
-                <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-amber-300 block mb-1">
+                <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-purple-300 block mb-1">
                   CÓDIGO QR INTELIGENTE
                 </span>
-                <h3 className="text-xl sm:text-2xl font-serif font-bold text-white mb-1">
+                <h3 className="text-xl sm:text-2xl font-serif font-bold text-purple-300 text-lilac-title mb-1">
                   Guardar Evento en Calendario
                 </h3>
-                <p className="text-xs text-purple-200 max-w-xs mx-auto">
+                <p className="text-xs text-slate-200 max-w-xs mx-auto">
                   Escanea directamente con la cámara de tu smartphone para agendar la gala con alarma recordatoria.
                 </p>
               </div>

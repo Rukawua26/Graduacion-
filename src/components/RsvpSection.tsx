@@ -344,12 +344,12 @@ export const RsvpSection: React.FC<RsvpSectionProps> = ({
           transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
           className={`text-center ${device.isMobile ? 'mb-8' : 'mb-12'}`}
         >
-          <div className="inline-flex items-center space-x-2 px-3.5 py-1 rounded-full bg-purple-950/80 border border-amber-400/50 mb-3 text-xs font-bold uppercase tracking-widest text-amber-200 shadow-md">
-            <ShieldCheck className="w-4 h-4 text-amber-400" />
+          <div className="inline-flex items-center space-x-2 px-3.5 py-1 rounded-full bg-purple-950/80 border border-purple-400/40 mb-3 text-xs font-bold uppercase tracking-widest text-purple-200 shadow-md">
+            <ShieldCheck className="w-4 h-4 text-purple-300" />
             <span>Validación Segura de Invitados</span>
           </div>
           <h2
-            className={`font-extrabold text-white drop-shadow-md leading-tight ${
+            className={`font-extrabold text-purple-300 text-lilac-title drop-shadow-md leading-tight ${
               device.isSmallMobile
                 ? 'text-2xl mb-2'
                 : device.isMobile
@@ -360,7 +360,7 @@ export const RsvpSection: React.FC<RsvpSectionProps> = ({
             CONFIRMACIÓN DE ASISTENCIA (RSVP)
           </h2>
           <p
-            className={`text-purple-200 max-w-xl mx-auto font-medium ${
+            className={`text-slate-200 max-w-xl mx-auto font-medium ${
               device.isMobile ? 'text-xs sm:text-sm mb-3' : 'text-sm sm:text-base mb-4'
             }`}
           >
@@ -371,13 +371,13 @@ export const RsvpSection: React.FC<RsvpSectionProps> = ({
           <div className="flex justify-center">
             <button
               onClick={() => setShowCalendarQr(true)}
-              className={`inline-flex items-center space-x-2 rounded-full bg-purple-950/90 hover:bg-purple-900 border border-amber-400/60 text-amber-300 hover:text-amber-200 font-bold transition-all shadow-md active:scale-95 cursor-pointer hover:border-amber-300 ${
+              className={`inline-flex items-center space-x-2 rounded-full bg-purple-950/90 hover:bg-purple-900 border border-slate-300/60 text-slate-100 hover:text-white font-bold transition-all shadow-md active:scale-95 cursor-pointer hover:border-slate-200 ${
                 device.isMobile ? 'px-3.5 py-1 text-[11px]' : 'px-4 py-1.5 text-xs'
               }`}
             >
-              <QrCode className="w-3.5 h-3.5 text-amber-400" />
+              <QrCode className="w-3.5 h-3.5 text-slate-200" />
               <span>Escanear y Guardar en Calendario (QR)</span>
-              <Smartphone className="w-3 h-3 text-amber-400" />
+              <Smartphone className="w-3 h-3 text-slate-200" />
             </button>
           </div>
         </motion.div>
@@ -392,8 +392,8 @@ export const RsvpSection: React.FC<RsvpSectionProps> = ({
             device.isSmallMobile ? 'p-4 sm:p-6' : device.isMobile ? 'p-5 sm:p-8' : 'p-6 sm:p-10'
           }`}
         >
-          {/* Gold Decorative Corner Banner */}
-          <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-bl from-amber-400/20 via-amber-300/10 to-transparent pointer-events-none" />
+          {/* Silver Decorative Corner Banner */}
+          <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-bl from-slate-300/20 via-slate-200/10 to-transparent pointer-events-none" />
 
           {!verifiedGuest ? (
             /* STEP 1: VERIFICATION FORM */
@@ -403,17 +403,17 @@ export const RsvpSection: React.FC<RsvpSectionProps> = ({
               onSubmit={handleVerifyGuest}
               className="space-y-6"
             >
-              <div className="p-4 rounded-2xl bg-amber-950/70 border border-amber-500/40 flex items-start space-x-3 text-amber-200 text-xs sm:text-sm font-medium">
-                <Lock className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
+              <div className="p-4 rounded-2xl bg-slate-900/90 border border-slate-300/50 flex items-start space-x-3 text-slate-200 text-xs sm:text-sm font-medium">
+                <Lock className="w-5 h-5 text-slate-200 shrink-0 mt-0.5" />
                 <div>
-                  <strong className="text-amber-300">Lista Oficial Restringida:</strong> Solo las personas previamente invitadas por el graduado pueden verificar y confirmar asistencia.
+                  <strong className="text-slate-100">Lista Oficial Restringida:</strong> Solo las personas previamente invitadas por el graduado pueden verificar y confirmar asistencia.
                 </div>
               </div>
 
               {/* Campo: Nombre Completo */}
               <div>
                 <div className="flex items-center justify-between mb-2">
-                  <label className="block text-xs font-bold text-amber-300 uppercase tracking-wider">
+                  <label className="block text-xs font-bold text-slate-200 uppercase tracking-wider">
                     Nombre Completo del Invitado *
                   </label>
                   {nameValidation.isValid && (
@@ -616,49 +616,59 @@ export const RsvpSection: React.FC<RsvpSectionProps> = ({
                 </button>
               </div>
 
-              {/* Sample guest hint for demonstration with live confirmation status */}
-              <div className="text-center pt-2 space-y-2">
-                <p className="text-xs text-purple-300 italic font-medium">
-                  ¿Probando el sistema? Selecciona o escribe alguno de los invitados de prueba:
-                </p>
-                <div className="flex flex-wrap justify-center gap-2">
-                  {[
-                    { name: 'Carlos Pérez', phone: '3001234567' },
-                    { name: 'María Gómez', phone: '3109876543' },
-                    { name: 'Alejandro Martínez', phone: '3201112233' },
-                  ].map((sample, idx) => {
-                    const sampleConfirmed = getGuestRsvpStatus(sample.name) !== null;
-                    return (
-                      <button
-                        key={idx}
-                        type="button"
-                        onClick={() => {
-                          setInputName(sample.name);
-                          setInputPhone(sample.phone);
-                          setNameTouched(true);
-                          setPhoneTouched(true);
-                          setSearchError(null);
-                        }}
-                        className={`text-xs px-3 py-1.5 rounded-xl border transition-all flex items-center space-x-1.5 ${
-                          sampleConfirmed
-                            ? 'bg-emerald-950/80 border-emerald-400 text-emerald-200 hover:bg-emerald-900'
-                            : 'bg-purple-950/80 border-purple-400/40 text-amber-200 hover:bg-purple-900'
-                        }`}
-                      >
-                        <span className="font-bold">{sample.name}</span>
-                        {sampleConfirmed ? (
-                          <span className="text-[10px] bg-emerald-500/20 text-emerald-300 font-extrabold px-1.5 py-0.2 rounded-full border border-emerald-400/40 flex items-center space-x-0.5">
-                            <CheckCircle2 className="w-2.5 h-2.5" />
-                            <span>Confirmado</span>
-                          </span>
-                        ) : (
-                          <span className="text-[10px] text-purple-300">({sample.phone})</span>
-                        )}
-                      </button>
-                    );
-                  })}
+              {/* Sample guest hint for demonstration (Only visible in Development or when ?admin=true is passed) */}
+              {(() => {
+                if (typeof window === 'undefined') return false;
+                const isDev =
+                  window.location.hostname.includes('ais-dev-') ||
+                  window.location.hostname === 'localhost' ||
+                  window.location.hostname.includes('127.0.0.1');
+                const urlParams = new URLSearchParams(window.location.search);
+                return isDev || urlParams.get('admin') === 'true' || urlParams.get('test') === '1';
+              })() && (
+                <div className="text-center pt-2 space-y-2">
+                  <p className="text-xs text-purple-300 italic font-medium">
+                    ¿Probando el sistema? Selecciona o escribe alguno de los invitados de prueba:
+                  </p>
+                  <div className="flex flex-wrap justify-center gap-2">
+                    {[
+                      { name: 'Carlos Pérez', phone: '3001234567' },
+                      { name: 'María Gómez', phone: '3109876543' },
+                      { name: 'Alejandro Martínez', phone: '3201112233' },
+                    ].map((sample, idx) => {
+                      const sampleConfirmed = getGuestRsvpStatus(sample.name) !== null;
+                      return (
+                        <button
+                          key={idx}
+                          type="button"
+                          onClick={() => {
+                            setInputName(sample.name);
+                            setInputPhone(sample.phone);
+                            setNameTouched(true);
+                            setPhoneTouched(true);
+                            setSearchError(null);
+                          }}
+                          className={`text-xs px-3 py-1.5 rounded-xl border transition-all flex items-center space-x-1.5 cursor-pointer ${
+                            sampleConfirmed
+                              ? 'bg-emerald-950/80 border-emerald-400 text-emerald-200 hover:bg-emerald-900'
+                              : 'bg-purple-950/80 border-purple-400/40 text-amber-200 hover:bg-purple-900'
+                          }`}
+                        >
+                          <span className="font-bold">{sample.name}</span>
+                          {sampleConfirmed ? (
+                            <span className="text-[10px] bg-emerald-500/20 text-emerald-300 font-extrabold px-1.5 py-0.2 rounded-full border border-emerald-400/40 flex items-center space-x-0.5">
+                              <CheckCircle2 className="w-2.5 h-2.5" />
+                              <span>Confirmado</span>
+                            </span>
+                          ) : (
+                            <span className="text-[10px] text-purple-300">({sample.phone})</span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
-              </div>
+              )}
             </motion.form>
           ) : (
             /* STEP 2: VERIFIED GUEST CONFIRMATION FORM */

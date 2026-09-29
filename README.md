@@ -172,31 +172,30 @@ npm run dev
 Para adaptar la invitación a tu graduación real:
 
 ### 1. Datos Principales del Evento (`src/App.tsx`)
-Edita el objeto `initialEventDetails`:
+Edita el objeto `defaultEventDetails`:
 ```typescript
 {
-  graduateName: 'Camila Alexandra Morales',
-  degreeName: 'Licenciatura en Medicina & Cirugía',
-  universityOrSchool: 'Universidad del Norte (Uninorte)',
+  graduateName: 'Miliangel Valeria Oñate Centeno',
+  degreeName: 'Bachiller',
+  universityOrSchool: 'Monterrosales Home School',
   eventDateDisplay: 'Viernes 18 de Diciembre, 2026',
   eventTimeDisplay: '6:00 PM (Hora Colombia)',
   venueName: 'Gran Salón Magdalena - Hotel Dann Carlton',
-  venueAddress: 'Calle 98 # 52B-10, El Golf',
+  venueAddress: 'Calle 98 # 52B-10, Sector Alto Prado',
   venueCity: 'Barranquilla, Colombia',
   organizerPhone: '+573001234567', // <-- Número de WhatsApp que recibe las confirmaciones
 }
 ```
 
-### 2. Lista de Invitados Autorizados (`src/data/authorizedGuests.ts`)
+### 2. Lista de Invitados Autorizados (`src/data/guestList.ts`)
 Modifica o añade invitados con sus respectivos cupos y teléfonos:
 ```typescript
 {
-  id: 'g-01',
-  nombre: 'Carlos Mendoza',
-  telefono: '3001112233',
-  cuposPermitidos: 2,
-  mesaAsignada: 'Mesa 3 - Familia',
-  confirmed: false,
+  id: 'guest-1',
+  nombre: 'Carlos Pérez',
+  telefono: '3001234567',
+  cupos: 3,
+  nombresAcompanantes: ['Ana Gómez de Pérez', 'Mateo Pérez Gómez'],
 }
 ```
 

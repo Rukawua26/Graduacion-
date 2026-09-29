@@ -47,39 +47,64 @@
   }
 }
 
-/* Metallic Gold & Silver Text Gradients */
+/* Text Color Utilities: Lila (Lilac) & Plateado (Silver) */
 .text-gold-gradient {
-  background: linear-gradient(135deg, #fef3c7 0%, #f59e0b 25%, #fbbf24 50%, #d97706 75%, #fef3c7 100%);
+  background: linear-gradient(135deg, #ffffff 0%, #e2e8f0 25%, #f8fafc 50%, #cbd5e1 75%, #ffffff 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-size: 200% auto;
   animation: shine 4s linear infinite;
 }
 
+.text-silver-gradient {
+  background: linear-gradient(135deg, #ffffff 0%, #cbd5e1 50%, #94a3b8 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
 .text-gold-bright {
-  background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 40%, #d97706 70%, #fef3c7 100%);
+  background: linear-gradient(135deg, #ffffff 0%, #e2e8f0 40%, #cbd5e1 70%, #f8fafc 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
 
 .text-lilac-gradient {
-  background: linear-gradient(135deg, #f3e8ff 0%, #c084fc 50%, #a855f7 100%);
+  background: linear-gradient(135deg, #ffffff 0%, #f3e8ff 25%, #d8b4fe 60%, #c084fc 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
+  background-size: 200% auto;
+  animation: shine 5s linear infinite;
 }
 
-.text-lilac-dark {
+.text-lilac-title {
+  color: #e9d5ff;
+  text-shadow: 0 0 20px rgba(192, 132, 252, 0.35);
+}
+
+.text-lilac-bright {
+  color: #d8b4fe;
+}
+
+.text-lilac-soft {
   color: #e9d5ff;
 }
 
-/* Metallic Gold Border & Glow */
+.text-silver-bright {
+  color: #f8fafc;
+}
+
+.text-silver-soft {
+  color: #cbd5e1;
+}
+
+/* Metallic Silver Border & Glow */
 .border-gold-glow {
-  border: 1.5px solid rgba(217, 119, 6, 0.45);
-  box-shadow: 0 10px 30px -5px rgba(217, 119, 6, 0.25), 0 0 20px 0 rgba(245, 158, 11, 0.15);
+  border: 1.5px solid rgba(226, 232, 240, 0.5);
+  box-shadow: 0 10px 30px -5px rgba(203, 213, 225, 0.3), 0 0 20px 0 rgba(241, 245, 249, 0.2);
 }
 
 .border-gold-thin {
-  border: 1px solid rgba(217, 119, 6, 0.3);
+  border: 1px solid rgba(226, 232, 240, 0.35);
 }
 
 .border-purple-thin {
@@ -91,15 +116,15 @@
   background: rgba(26, 11, 46, 0.82);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
-  border: 1.5px solid rgba(217, 119, 6, 0.4);
-  box-shadow: 0 20px 45px -10px rgba(0, 0, 0, 0.6), 0 0 25px rgba(245, 158, 11, 0.1);
+  border: 1.5px solid rgba(226, 232, 240, 0.45);
+  box-shadow: 0 20px 45px -10px rgba(0, 0, 0, 0.6), 0 0 25px rgba(226, 232, 240, 0.15);
 }
 
 .glass-card-lilac {
   background: linear-gradient(135deg, rgba(46, 16, 101, 0.75) 0%, rgba(30, 11, 56, 0.85) 100%);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(192, 132, 252, 0.35);
+  border: 1px solid rgba(226, 232, 240, 0.35);
   box-shadow: 0 12px 30px -5px rgba(0, 0, 0, 0.45);
 }
 
@@ -107,36 +132,36 @@
   background: rgba(30, 11, 56, 0.85);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(217, 119, 6, 0.35);
+  border: 1px solid rgba(226, 232, 240, 0.35);
   box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.5);
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .glass-panel-interactive:hover {
-  border-color: rgba(245, 158, 11, 0.7);
-  box-shadow: 0 15px 35px -5px rgba(217, 119, 6, 0.35), 0 0 20px rgba(245, 158, 11, 0.2);
+  border-color: rgba(248, 250, 252, 0.8);
+  box-shadow: 0 15px 35px -5px rgba(226, 232, 240, 0.35), 0 0 20px rgba(241, 245, 249, 0.2);
   transform: translateY(-2px);
 }
 
-/* Buttons */
+/* Metallic Silver Buttons */
 .btn-gold {
-  background: linear-gradient(135deg, #fbbf24 0%, #d97706 50%, #b45309 100%);
-  color: #1e1b4b;
+  background: linear-gradient(135deg, #ffffff 0%, #cbd5e1 50%, #94a3b8 100%);
+  color: #0f172a;
   font-weight: 700;
   letter-spacing: 0.05em;
-  box-shadow: 0 4px 20px rgba(217, 119, 6, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  box-shadow: 0 4px 20px rgba(226, 232, 240, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.9);
   transition: all 0.3s ease;
 }
 
 .btn-gold:hover {
-  background: linear-gradient(135deg, #fef3c7 0%, #fbbf24 50%, #d97706 100%);
-  box-shadow: 0 6px 25px rgba(245, 158, 11, 0.6), inset 0 1px 0 #ffffff;
+  background: linear-gradient(135deg, #ffffff 0%, #e2e8f0 50%, #cbd5e1 100%);
+  box-shadow: 0 6px 25px rgba(255, 255, 255, 0.6), inset 0 1px 0 #ffffff;
   transform: translateY(-1px);
 }
 
 .btn-purple {
   background: linear-gradient(135deg, #6d28d9 0%, #4c1d95 50%, #2e1065 100%);
-  border: 1px solid rgba(245, 158, 11, 0.5);
+  border: 1px solid rgba(226, 232, 240, 0.5);
   color: #ffffff;
   box-shadow: 0 4px 20px rgba(109, 40, 217, 0.4);
   transition: all 0.3s ease;
@@ -144,23 +169,23 @@
 
 .btn-purple:hover {
   background: linear-gradient(135deg, #7c3aed 0%, #5b21b6 50%, #3b0764 100%);
-  border-color: rgba(251, 191, 36, 0.8);
+  border-color: rgba(255, 255, 255, 0.9);
   box-shadow: 0 6px 25px rgba(124, 58, 237, 0.5);
   transform: translateY(-1px);
 }
 
 .btn-outline-gold {
   background: rgba(26, 11, 46, 0.6);
-  border: 1.5px solid #f59e0b;
-  color: #fef3c7;
+  border: 1.5px solid #cbd5e1;
+  color: #f8fafc;
   font-weight: 600;
   transition: all 0.3s ease;
 }
 
 .btn-outline-gold:hover {
-  background: rgba(245, 158, 11, 0.2);
+  background: rgba(226, 232, 240, 0.2);
   color: #ffffff;
-  border-color: #fbbf24;
+  border-color: #ffffff;
 }
 
 @keyframes shine {
@@ -181,7 +206,7 @@
 ::-webkit-scrollbar-thumb {
   background: #581c87;
   border-radius: 4px;
-  border: 1px solid rgba(217, 119, 6, 0.4);
+  border: 1px solid rgba(226, 232, 240, 0.4);
 }
 
 ::-webkit-scrollbar-thumb:hover {

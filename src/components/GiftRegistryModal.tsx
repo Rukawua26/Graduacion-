@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
-import { Gift, CreditCard, Copy, Check, Mail, X, Building, DollarSign } from 'lucide-react';
+import { Gift, Copy, Check, Mail, X, Building } from 'lucide-react';
 import { EventDetails } from '../types';
 
 interface GiftRegistryModalProps {
@@ -14,18 +14,45 @@ export const GiftRegistryModal: React.FC<GiftRegistryModalProps> = ({
   onClose,
   event,
 }) => {
-  const [copiedBank, setCopiedBank] = useState(false);
-  const [copiedClabe, setCopiedClabe] = useState(false);
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
   if (!isOpen) return null;
 
-  const sampleClabe = '012180015551234567';
-  const sampleCard = '4152 3138 9012 3456';
+  const paymentAccounts = [
+    {
+      id: 'nequi1',
+      method: 'Nequi',
+      label: 'Llave Nequi',
+      number: '3014298478',
+      badgeColor: 'bg-purple-900 border-purple-400/60 text-purple-200',
+    },
+    {
+      id: 'nequi2',
+      method: 'Nequi',
+      label: 'Llave Nequi',
+      number: '3014923726',
+      badgeColor: 'bg-purple-900 border-purple-400/60 text-purple-200',
+    },
+    {
+      id: 'daviplata',
+      method: 'Daviplata',
+      label: 'Llave Daviplata',
+      number: '@PLATA3014298478',
+      badgeColor: 'bg-rose-950 border-rose-400/60 text-rose-200',
+    },
+    {
+      id: 'bancolombia',
+      method: 'Bancolombia',
+      label: 'Cuenta Bancolombia',
+      number: '91279508560',
+      badgeColor: 'bg-indigo-950 border-indigo-400/60 text-indigo-200',
+    },
+  ];
 
-  const copyToClipboard = (text: string, setCopied: (v: boolean) => void) => {
+  const copyToClipboard = (text: string, id: string) => {
     navigator.clipboard.writeText(text);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    setCopiedKey(id);
+    setTimeout(() => setCopiedKey(null), 2000);
   };
 
   return (
@@ -46,13 +73,13 @@ export const GiftRegistryModal: React.FC<GiftRegistryModalProps> = ({
 
         {/* Modal Header */}
         <div className="text-center mb-6">
-          <div className="w-14 h-14 rounded-2xl bg-purple-950 text-amber-300 border border-amber-400 mx-auto flex items-center justify-center mb-3 shadow-lg">
+          <div className="w-14 h-14 rounded-2xl bg-purple-950 text-slate-100 border border-slate-300 mx-auto flex items-center justify-center mb-3 shadow-lg">
             <Gift className="w-7 h-7" />
           </div>
-          <h3 className="text-2xl font-serif font-bold text-white drop-shadow-md">
+          <h3 className="text-2xl font-serif font-bold text-purple-300 text-lilac-title drop-shadow-md">
             MESA DE REGALOS & SOBRES
           </h3>
-          <p className="text-xs sm:text-sm text-purple-200 font-medium max-w-xs mx-auto mt-1">
+          <p className="text-xs sm:text-sm text-slate-200 font-medium max-w-xs mx-auto mt-1">
             Tu presencia es nuestro regalo principal. Si deseas tener un detalle adicional, ponemos a tu disposición las siguientes opciones:
           </p>
         </div>
@@ -61,7 +88,7 @@ export const GiftRegistryModal: React.FC<GiftRegistryModalProps> = ({
         <div className="space-y-4 mb-6">
           {/* Envelope option */}
           <div className="p-4 rounded-2xl glass-card-lilac border border-purple-400/40 flex items-start space-x-3">
-            <div className="p-2.5 rounded-xl bg-purple-900 text-amber-300 shrink-0 border border-amber-400/40">
+            <div className="p-2.5 rounded-xl bg-purple-900 text-slate-100 shrink-0 border border-slate-300/40">
               <Mail className="w-5 h-5" />
             </div>
             <div>
@@ -69,63 +96,71 @@ export const GiftRegistryModal: React.FC<GiftRegistryModalProps> = ({
                 Lluvia de Sobres el Día del Evento
               </h4>
               <p className="text-xs text-purple-200 mt-0.5">
-                En la recepción habrá un buzón de sobres especial para depositar tu tarjeta o augurios de felicitaciones.
+                En la recepción habrá un buzón de sobres especial para depositar tu tarjeta de felicitaciones.
               </p>
             </div>
           </div>
 
-          {/* Bank transfer option */}
-          <div className="p-5 rounded-2xl bg-purple-950/90 border border-amber-400/60 shadow-md space-y-3">
-            <div className="flex items-center space-x-2 text-amber-300 font-bold text-sm">
-              <Building className="w-4 h-4 text-amber-400" />
-              <span>Transferencia Bancaria Directa</span>
+          {/* Bank transfer & digital wallets option */}
+          <div className="p-5 rounded-2xl bg-purple-950/90 border border-slate-300/60 shadow-md space-y-3">
+            <div className="flex items-center justify-between border-b border-purple-800/60 pb-2.5">
+              <div className="flex items-center space-x-2 text-slate-100 font-bold text-sm">
+                <Building className="w-4 h-4 text-purple-300" />
+                <span>Transferencias Digitales & Bancarias</span>
+              </div>
             </div>
 
-            <div className="space-y-2 text-xs">
-              <div className="flex justify-between items-center py-1 border-b border-purple-800/60">
-                <span className="text-purple-300 font-medium">Titular:</span>
-                <span className="font-bold text-white">{event.graduateName}</span>
-              </div>
+            <div className="flex justify-between items-center py-1 text-xs border-b border-purple-800/50">
+              <span className="text-purple-300 font-medium">Titular:</span>
+              <span className="font-bold text-white">{event.graduateName}</span>
+            </div>
 
-              <div className="flex justify-between items-center py-1 border-b border-purple-800/60">
-                <span className="text-purple-300 font-medium">Banco:</span>
-                <span className="font-bold text-white">BBVA / Santander</span>
-              </div>
+            <div className="space-y-2.5 pt-1">
+              {paymentAccounts.map((acc) => (
+                <div
+                  key={acc.id}
+                  className="flex items-center justify-between p-2.5 rounded-xl bg-purple-900/60 border border-purple-400/30 text-xs hover:border-purple-300/60 transition-colors"
+                >
+                  <div className="flex items-center space-x-2.5">
+                    <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold border ${acc.badgeColor}`}>
+                      {acc.method}
+                    </span>
+                    <div>
+                      <span className="text-[10px] text-purple-300 block font-medium">
+                        {acc.label}
+                      </span>
+                      <span className="font-mono font-bold text-slate-100 text-xs sm:text-sm">
+                        {acc.number}
+                      </span>
+                    </div>
+                  </div>
 
-              <div className="flex justify-between items-center py-1 border-b border-purple-800/60">
-                <span className="text-purple-300 font-medium">CLABE Interbancaria:</span>
-                <div className="flex items-center space-x-2">
-                  <span className="font-mono font-bold text-amber-300">{sampleClabe}</span>
                   <button
-                    onClick={() => copyToClipboard(sampleClabe, setCopiedClabe)}
-                    className="p-1 text-amber-400 hover:text-amber-200"
-                    title="Copiar CLABE"
+                    onClick={() => copyToClipboard(acc.number, acc.id)}
+                    className="p-1.5 rounded-lg bg-purple-950 hover:bg-purple-800 border border-purple-400/40 text-purple-200 hover:text-white transition-all flex items-center space-x-1 cursor-pointer"
+                    title={`Copiar ${acc.label}`}
                   >
-                    {copiedClabe ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
+                    {copiedKey === acc.id ? (
+                      <>
+                        <Check className="w-3.5 h-3.5 text-emerald-400" />
+                        <span className="text-[10px] text-emerald-300 font-bold">¡Copiado!</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3.5 h-3.5 text-purple-300" />
+                        <span className="text-[10px] font-medium hidden sm:inline">Copiar</span>
+                      </>
+                    )}
                   </button>
                 </div>
-              </div>
-
-              <div className="flex justify-between items-center py-1">
-                <span className="text-purple-300 font-medium">Tarjeta:</span>
-                <div className="flex items-center space-x-2">
-                  <span className="font-mono font-bold text-amber-300">{sampleCard}</span>
-                  <button
-                    onClick={() => copyToClipboard(sampleCard, setCopiedBank)}
-                    className="p-1 text-amber-400 hover:text-amber-200"
-                    title="Copiar Tarjeta"
-                  >
-                    {copiedBank ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
-                  </button>
-                </div>
-              </div>
+              ))}
             </div>
           </div>
         </div>
 
         <button
           onClick={onClose}
-          className="w-full py-3 rounded-xl btn-gold text-xs font-bold uppercase tracking-wider text-center"
+          className="w-full py-3 rounded-xl btn-gold text-xs font-bold uppercase tracking-wider text-center cursor-pointer"
         >
           Entendido, Gracias
         </button>

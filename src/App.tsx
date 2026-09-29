@@ -18,14 +18,14 @@ import { EventDetails } from './types';
 import { ArrowUp, Award, Sparkles, Heart } from 'lucide-react';
 
 export const defaultEventDetails: EventDetails = {
-  graduateName: 'Camila Alexandra Morales',
-  degreeName: 'Licenciatura en Medicina & Cirugía',
-  universityOrSchool: 'Universidad del Norte (Uninorte)',
+  graduateName: 'Miliangel Valeria Oñate Centeno',
+  degreeName: 'Bachiller',
+  universityOrSchool: 'Monterrosales Home School',
   eventDate: '2026-12-18T18:00:00',
   eventDateDisplay: 'Viernes 18 de Diciembre, 2026',
   eventTimeDisplay: '6:00 PM',
-  venueName: 'Gran Salón Magdalena - Hotel Dann Carlton',
-  venueAddress: 'Calle 98 # 52B-10, Sector Alto Prado',
+  venueName: 'Conjunto Encanto Caribe - Salón Social 2do Piso',
+  venueAddress: 'Calle 122 #9- 153',
   venueCity: 'Barranquilla, Colombia',
   organizerPhone: '573001234567',
   quoteText: 'El futuro pertenece a quienes creen en la belleza de sus sueños y trabajan incansablemente para alcanzarlos.',
@@ -34,18 +34,38 @@ export const defaultEventDetails: EventDetails = {
 
 export function App() {
   const [eventDetails, setEventDetails] = useState<EventDetails>(() => {
-    const saved = localStorage.getItem('graduation_event_details_v2');
+    const saved =
+      localStorage.getItem('graduation_event_details_v5') ||
+      localStorage.getItem('graduation_event_details_v4') ||
+      localStorage.getItem('graduation_event_details_v3');
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
-        // Ensure city defaults to Barranquilla if previous old default was cached
-        if (parsed.venueCity === 'Ciudad de México' || !parsed.venueCity) {
-          parsed.venueCity = 'Barranquilla, Colombia';
-          parsed.venueName = 'Gran Salón Magdalena - Hotel Dann Carlton';
-          parsed.venueAddress = 'Calle 98 # 52B-10, Sector Alto Prado';
-          parsed.universityOrSchool = 'Universidad del Norte (Uninorte)';
-          localStorage.setItem('graduation_event_details_v2', JSON.stringify(parsed));
+        // Ensure default replaces old placeholder names
+        if (
+          !parsed.graduateName ||
+          parsed.graduateName.includes('Camila') ||
+          parsed.degreeName?.includes('Medicina') ||
+          parsed.universityOrSchool?.includes('Uninorte')
+        ) {
+          parsed.graduateName = defaultEventDetails.graduateName;
+          parsed.degreeName = defaultEventDetails.degreeName;
+          parsed.universityOrSchool = defaultEventDetails.universityOrSchool;
         }
+        if (
+          parsed.venueCity === 'Ciudad de México' ||
+          !parsed.venueCity ||
+          parsed.venueName?.includes('Dann Carlton') ||
+          parsed.venueName?.includes('Hacienda') ||
+          parsed.venueAddress?.includes('Calle 98') ||
+          parsed.venueName?.includes('BBQ') ||
+          !parsed.venueName?.includes('Salón Social')
+        ) {
+          parsed.venueCity = 'Barranquilla, Colombia';
+          parsed.venueName = 'Conjunto Encanto Caribe - Salón Social 2do Piso';
+          parsed.venueAddress = 'Calle 122 #9- 153';
+        }
+        localStorage.setItem('graduation_event_details_v5', JSON.stringify(parsed));
         return parsed;
       } catch {
         return defaultEventDetails;
@@ -70,7 +90,7 @@ export function App() {
   const [autoPlayMusicTrigger, setAutoPlayMusicTrigger] = useState(false);
 
   useEffect(() => {
-    localStorage.setItem('graduation_event_details_v2', JSON.stringify(eventDetails));
+    localStorage.setItem('graduation_event_details_v5', JSON.stringify(eventDetails));
   }, [eventDetails]);
 
   useEffect(() => {
@@ -101,7 +121,7 @@ export function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[#120726] text-slate-100 relative selection:bg-amber-400 selection:text-purple-950 font-sans">
+    <div className="min-h-screen bg-[#120726] text-slate-100 relative selection:bg-slate-200 selection:text-purple-950 font-sans">
       {/* Floating Sparkle Particles */}
       <ParticleBackground />
 
@@ -163,24 +183,24 @@ export function App() {
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true, margin: '-50px' }}
         transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
-        className="relative z-10 bg-purple-950 text-white py-12 px-4 border-t-2 border-amber-400"
+        className="relative z-10 bg-purple-950 text-white py-12 px-4 border-t-2 border-slate-300/80"
       >
         <div className="max-w-5xl mx-auto text-center space-y-4">
-          <div className="w-12 h-12 rounded-full border-2 border-amber-400 bg-purple-900 mx-auto flex items-center justify-center text-amber-300 font-serif font-bold text-lg shadow-md">
+          <div className="w-12 h-12 rounded-full border-2 border-slate-300 bg-purple-900 mx-auto flex items-center justify-center text-slate-100 font-serif font-bold text-lg shadow-md">
             🎓
           </div>
-          <h3 className="text-xl font-serif font-extrabold tracking-wider text-amber-300">
+          <h3 className="text-xl font-serif font-extrabold tracking-wider text-slate-100">
             GRADUACIÓN DE {eventDetails.graduateName.toUpperCase()}
           </h3>
           <p className="text-xs text-purple-200 uppercase tracking-widest font-semibold max-w-md mx-auto">
             {eventDetails.degreeName} • {eventDetails.universityOrSchool}
           </p>
 
-          <div className="w-24 h-[1px] bg-amber-400/50 mx-auto my-4" />
+          <div className="w-24 h-[1px] bg-slate-300/50 mx-auto my-4" />
 
           <p className="text-xs text-purple-300 flex items-center justify-center space-x-1">
             <span>Diseñado con elegancia para un logro inolvidable</span>
-            <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+            <Sparkles className="w-3.5 h-3.5 text-slate-200" />
           </p>
         </div>
       </motion.footer>

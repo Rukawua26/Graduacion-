@@ -191,14 +191,14 @@ export const GuestManagerModal: React.FC<GuestManagerModalProps> = ({ isOpen, on
 
         {/* Modal Header */}
         <div className="flex items-center space-x-3 mb-6">
-          <div className="w-12 h-12 rounded-2xl bg-purple-950 text-amber-300 border border-amber-400 flex items-center justify-center shrink-0 shadow-md">
+          <div className="w-12 h-12 rounded-2xl bg-purple-950 text-slate-100 border border-slate-300 flex items-center justify-center shrink-0 shadow-md">
             <Users className="w-6 h-6" />
           </div>
           <div>
-            <h3 className="text-xl sm:text-2xl font-serif font-bold text-white drop-shadow-md">
+            <h3 className="text-xl sm:text-2xl font-serif font-bold text-purple-300 text-lilac-title drop-shadow-md">
               Administrar Lista de Invitados
             </h3>
-            <p className="text-xs text-purple-200 font-medium">
+            <p className="text-xs text-slate-200 font-medium">
               Base de datos segura para verificación estricta de aforo en el RSVP
             </p>
           </div>
@@ -207,17 +207,17 @@ export const GuestManagerModal: React.FC<GuestManagerModalProps> = ({ isOpen, on
         {/* Stats Badges */}
         <div className="grid grid-cols-3 gap-3 mb-6">
           <div className="p-3 rounded-2xl bg-purple-950/80 border border-purple-500/40 text-center">
-            <span className="text-[10px] font-bold text-amber-300 uppercase tracking-wider block">
+            <span className="text-[10px] font-bold text-purple-300 uppercase tracking-wider block">
               Total Registros
             </span>
             <span className="text-xl font-bold text-white">{guests.length}</span>
           </div>
 
-          <div className="p-3 rounded-2xl bg-amber-950/80 border border-amber-500/40 text-center">
-            <span className="text-[10px] font-bold text-amber-300 uppercase tracking-wider block">
+          <div className="p-3 rounded-2xl bg-purple-900/80 border border-slate-300/40 text-center">
+            <span className="text-[10px] font-bold text-purple-200 uppercase tracking-wider block">
               Cupos Reservados
             </span>
-            <span className="text-xl font-bold text-amber-300">{totalAllocatedSeats}</span>
+            <span className="text-xl font-bold text-purple-300">{totalAllocatedSeats}</span>
           </div>
 
           <div className="p-3 rounded-2xl bg-emerald-950/80 border border-emerald-500/40 text-center">

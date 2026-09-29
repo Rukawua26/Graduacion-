@@ -1,16 +1,15 @@
 import confetti from 'canvas-confetti';
 
-// Palette of luxury gold, champagne, amber, and shimmer hues
+// Palette of luxury silver, platinum, diamond shimmer, and ice hues
 export const GOLDEN_PALETTE = [
-  '#FFD700', // Pure Gold
-  '#F59E0B', // Amber Gold
-  '#FBBF24', // Warm Sunlight Gold
-  '#D97706', // Bronze Gold
-  '#B45309', // Deep Rich Gold
-  '#FEF08A', // Pale Champagne
-  '#FFFBEB', // Diamond Sparkle White
-  '#EAB308', // Classic Yellow Gold
-  '#CA8A04', // Antique Gold
+  '#FFFFFF', // Pure Metallic White
+  '#F8FAFC', // Platinum Sparkle
+  '#F1F5F9', // Bright Silver
+  '#E2E8F0', // Metallic Silver
+  '#CBD5E1', // Deep Silver
+  '#94A3B8', // Steel Silver
+  '#64748B', // Platinum Shadow
+  '#E0E7FF', // Silver Crystal
 ];
 
 /**

@@ -56,14 +56,14 @@ export const PersonalizedWelcomeBanner: React.FC<PersonalizedWelcomeBannerProps>
           transition={{ type: 'spring', damping: 24, stiffness: 300 }}
           className={`rounded-2xl p-[1.5px] shadow-[0_12px_40px_rgba(0,0,0,0.7)] ${
             isConfirmed
-              ? 'bg-gradient-to-r from-emerald-400 via-amber-300 to-emerald-400'
-              : 'bg-gradient-to-r from-amber-400 via-amber-200 to-amber-500'
+              ? 'bg-gradient-to-r from-emerald-400 via-purple-300 to-emerald-400'
+              : 'bg-gradient-to-r from-slate-200 via-purple-300 to-slate-300'
           }`}
         >
-          <div className="rounded-[15px] bg-[#17062f]/95 backdrop-blur-xl border border-amber-400/50 p-4 sm:p-5 relative overflow-hidden text-white shadow-2xl">
+          <div className="rounded-[15px] bg-[#17062f]/95 backdrop-blur-xl border border-slate-300/50 p-4 sm:p-5 relative overflow-hidden text-white shadow-2xl">
             {/* Background glowing particles */}
-            <div className="absolute -top-10 -right-10 w-32 h-32 bg-amber-500/20 rounded-full blur-2xl pointer-events-none" />
-            <div className="absolute -bottom-10 -left-10 w-32 h-32 bg-purple-600/25 rounded-full blur-2xl pointer-events-none" />
+            <div className="absolute -top-10 -right-10 w-32 h-32 bg-purple-500/20 rounded-full blur-2xl pointer-events-none" />
+            <div className="absolute -bottom-10 -left-10 w-32 h-32 bg-slate-300/15 rounded-full blur-2xl pointer-events-none" />
 
             {/* Close Button */}
             <button
@@ -82,7 +82,7 @@ export const PersonalizedWelcomeBanner: React.FC<PersonalizedWelcomeBannerProps>
               <div className={`w-11 h-11 rounded-2xl flex items-center justify-center shadow-lg shrink-0 mt-0.5 border ${
                 isConfirmed
                   ? 'bg-gradient-to-br from-emerald-400 to-emerald-600 text-white border-emerald-200'
-                  : 'bg-gradient-to-br from-amber-400 to-amber-600 text-purple-950 border-amber-200/80'
+                  : 'bg-gradient-to-br from-slate-100 to-slate-300 text-purple-950 border-slate-100'
               }`}>
                 {isConfirmed ? (
                   <CheckCircle2 className="w-6 h-6 animate-bounce" />
@@ -94,7 +94,7 @@ export const PersonalizedWelcomeBanner: React.FC<PersonalizedWelcomeBannerProps>
               {/* Body */}
               <div className="flex-1">
                 <div className="flex flex-wrap items-center gap-1.5 mb-1">
-                  <span className="text-[10px] font-extrabold uppercase tracking-widest text-amber-300 bg-purple-950 px-2.5 py-0.5 rounded-full border border-amber-400/40">
+                  <span className="text-[10px] font-extrabold uppercase tracking-widest text-purple-200 bg-purple-950 px-2.5 py-0.5 rounded-full border border-purple-400/40">
                     Invitación de Honor
                   </span>
 
@@ -105,8 +105,8 @@ export const PersonalizedWelcomeBanner: React.FC<PersonalizedWelcomeBannerProps>
                     </span>
                   ) : (
                     allocatedSeats && (
-                      <span className="text-[10px] font-bold text-purple-200 bg-purple-900/80 px-2 py-0.5 rounded-full border border-purple-400/30 flex items-center space-x-1">
-                        <Ticket className="w-3 h-3 text-amber-400" />
+                      <span className="text-[10px] font-bold text-slate-200 bg-purple-900/80 px-2 py-0.5 rounded-full border border-purple-400/30 flex items-center space-x-1">
+                        <Ticket className="w-3 h-3 text-purple-300" />
                         <span>{allocatedSeats} cupo(s)</span>
                       </span>
                     )
@@ -114,7 +114,7 @@ export const PersonalizedWelcomeBanner: React.FC<PersonalizedWelcomeBannerProps>
                 </div>
 
                 <h3 className="text-base sm:text-lg font-serif font-extrabold text-white leading-snug">
-                  ¡Bienvenido/a, <span className="text-amber-300">{guestName}</span>!
+                  ¡Bienvenido/a, <span className="text-purple-300">{guestName}</span>!
                 </h3>
 
                 <p className="text-xs text-purple-200 mt-1 leading-relaxed">

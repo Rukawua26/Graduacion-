@@ -2,7 +2,6 @@ import React from 'react';
 import { motion } from 'motion/react';
 import { MapPin, Navigation, Shirt, Gift, ExternalLink, Sparkles, AlertCircle } from 'lucide-react';
 import { EventDetails } from '../types';
-import { WeatherForecast } from './WeatherForecast';
 import { useDeviceDetection } from '../hooks/useDeviceDetection';
 
 interface LocationSectionProps {
@@ -37,12 +36,12 @@ export const LocationSection: React.FC<LocationSectionProps> = ({ event, onOpenG
           transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
           className={`text-center ${device.isMobile ? 'mb-8' : 'mb-14'}`}
         >
-          <div className="inline-flex items-center space-x-2 px-3.5 py-1 rounded-full bg-purple-950/80 border border-amber-400/50 mb-3 text-xs font-bold uppercase tracking-widest text-amber-200 shadow-md">
-            <MapPin className="w-3.5 h-3.5 text-amber-400" />
+          <div className="inline-flex items-center space-x-2 px-3.5 py-1 rounded-full bg-purple-950/80 border border-purple-400/40 mb-3 text-xs font-bold uppercase tracking-widest text-purple-200 shadow-md">
+            <MapPin className="w-3.5 h-3.5 text-purple-300" />
             <span>Lugar de la Celebración</span>
           </div>
           <h2
-            className={`font-extrabold text-white drop-shadow-md leading-tight ${
+            className={`font-extrabold text-purple-300 text-lilac-title drop-shadow-md leading-tight ${
               device.isSmallMobile
                 ? 'text-2xl mb-2'
                 : device.isMobile
@@ -73,20 +72,20 @@ export const LocationSection: React.FC<LocationSectionProps> = ({ event, onOpenG
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, margin: '-50px' }}
             transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-            className={`glass-card-light rounded-3xl border-gold-glow flex flex-col justify-between hover:shadow-[0_8px_35px_rgba(245,158,11,0.2)] transition-shadow duration-300 ${
+            className={`glass-card-light rounded-3xl border-gold-glow flex flex-col justify-between hover:shadow-[0_8px_35px_rgba(226,232,240,0.2)] transition-shadow duration-300 ${
               device.isSmallMobile ? 'p-4' : device.isMobile ? 'p-5' : 'p-6 sm:p-8'
             }`}
           >
             <div>
               <div
-                className={`rounded-2xl bg-purple-950 text-amber-400 border border-amber-400 flex items-center justify-center shadow-md ${
+                className={`rounded-2xl bg-purple-950 text-slate-100 border border-slate-300 flex items-center justify-center shadow-md ${
                   device.isMobile ? 'w-10 h-10 mb-4' : 'w-12 h-12 mb-6'
                 }`}
               >
                 <MapPin className={device.isMobile ? 'w-5 h-5' : 'w-6 h-6'} />
               </div>
               <h3
-                className={`font-serif font-bold text-white mb-2 ${
+                className={`font-serif font-bold text-purple-200 mb-2 ${
                   device.isMobile ? 'text-xl' : 'text-2xl'
                 }`}
               >
@@ -100,7 +99,7 @@ export const LocationSection: React.FC<LocationSectionProps> = ({ event, onOpenG
                 {event.venueAddress}
               </p>
               <p
-                className={`text-amber-300 font-semibold mb-4 sm:mb-6 ${
+                className={`text-slate-200 font-semibold mb-4 sm:mb-6 ${
                   device.isMobile ? 'text-xs' : 'text-sm'
                 }`}
               >
@@ -112,15 +111,15 @@ export const LocationSection: React.FC<LocationSectionProps> = ({ event, onOpenG
                   device.isMobile ? 'p-3 text-[11px] mb-4' : 'p-4 text-xs mb-6 space-x-3'
                 }`}
               >
-                <AlertCircle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                <AlertCircle className="w-4 h-4 text-slate-200 shrink-0 mt-0.5" />
                 <span>
-                  <strong className="text-amber-300">Valet Parking disponible:</strong> Se recomienda llegar con 20 minutos de anticipación para el ingreso a la alfombra de bienvenida.
+                  <strong className="text-slate-100">Ingreso por portería:</strong> Presentar la invitación en la recepción del conjunto para el acceso al Salón Social (2do piso).
                 </span>
               </div>
             </div>
 
             {/* Navigation Map Buttons */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3 pt-3 sm:pt-4 border-t border-amber-400/30">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3 pt-3 sm:pt-4 border-t border-slate-300/30">
               <a
                 href={mapsSearchUrl}
                 target="_blank"
@@ -162,7 +161,7 @@ export const LocationSection: React.FC<LocationSectionProps> = ({ event, onOpenG
             >
               <div className={`flex items-center ${device.isMobile ? 'space-x-3 mb-3' : 'space-x-4 mb-4'}`}>
                 <div
-                  className={`rounded-2xl bg-purple-900 text-amber-300 border border-amber-400 flex items-center justify-center shrink-0 ${
+                  className={`rounded-2xl bg-purple-900 text-slate-100 border border-slate-300 flex items-center justify-center shrink-0 ${
                     device.isMobile ? 'w-10 h-10' : 'w-12 h-12'
                   }`}
                 >
@@ -172,18 +171,16 @@ export const LocationSection: React.FC<LocationSectionProps> = ({ event, onOpenG
                   <h3 className={`font-serif font-bold text-white ${device.isMobile ? 'text-lg' : 'text-xl'}`}>
                     Código de Vestimenta
                   </h3>
-                  <p className="text-[11px] sm:text-xs font-bold text-amber-300 uppercase tracking-wider">
-                    Rigurosa Etiqueta / Riguroso Formal
+                  <p className="text-[11px] sm:text-xs font-bold text-purple-300 uppercase tracking-wider">
+                    Vestimenta Blanca
                   </p>
                 </div>
               </div>
               <p className={`text-purple-100 leading-relaxed mb-3 ${device.isMobile ? 'text-xs' : 'text-sm'}`}>
-                <strong className="text-amber-300">Damas:</strong> Vestido largo de noche.
-                <br />
-                <strong className="text-amber-300">Caballeros:</strong> Traje formal oscuro o Esmoquin.
+                Agradecemos a todos nuestros invitados asistir vistiendo <strong className="text-white font-bold bg-purple-900/90 px-2 py-0.5 rounded border border-purple-300/50">ropa de color blanco</strong>.
               </p>
               <div className="p-2.5 sm:p-3 rounded-xl bg-purple-950/80 border border-purple-400/40 text-[11px] sm:text-xs text-purple-200 font-semibold">
-                ✨ Reservado paleta especial de honor para el graduado.
+                ✨ Reservado el color morado y lila exclusivamente para la graduada.
               </div>
             </motion.div>
 
@@ -193,13 +190,13 @@ export const LocationSection: React.FC<LocationSectionProps> = ({ event, onOpenG
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, margin: '-50px' }}
               transition={{ duration: 0.7, delay: 0.28, ease: [0.22, 1, 0.36, 1] }}
-              className={`glass-card-light rounded-3xl border-gold-glow flex flex-col sm:flex-row items-center justify-between gap-3 hover:shadow-[0_8px_35px_rgba(245,158,11,0.2)] transition-shadow duration-300 ${
+              className={`glass-card-light rounded-3xl border-gold-glow flex flex-col sm:flex-row items-center justify-between gap-3 hover:shadow-[0_8px_35px_rgba(226,232,240,0.2)] transition-shadow duration-300 ${
                 device.isSmallMobile ? 'p-4' : device.isMobile ? 'p-5' : 'p-6 sm:p-8'
               }`}
             >
               <div className="flex items-center space-x-3 sm:space-x-4 w-full sm:w-auto">
                 <div
-                  className={`rounded-2xl bg-gradient-to-tr from-amber-500 to-amber-700 text-white flex items-center justify-center shrink-0 shadow-md ${
+                  className={`rounded-2xl bg-gradient-to-tr from-slate-300 to-slate-500 text-purple-950 flex items-center justify-center shrink-0 shadow-md ${
                     device.isMobile ? 'w-10 h-10' : 'w-12 h-12'
                   }`}
                 >
@@ -222,14 +219,11 @@ export const LocationSection: React.FC<LocationSectionProps> = ({ event, onOpenG
                 }`}
               >
                 <span>Ver Datos</span>
-                <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+                <Sparkles className="w-3.5 h-3.5 text-slate-200" />
               </button>
             </motion.div>
           </div>
         </div>
-
-        {/* Live Weather Forecast Component for Event Date & Location */}
-        <WeatherForecast event={event} />
       </div>
     </section>
   );
