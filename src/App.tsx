@@ -8,12 +8,11 @@ import { LocationSection } from './components/LocationSection';
 import { RsvpSection } from './components/RsvpSection';
 import { GiftRegistryModal } from './components/GiftRegistryModal';
 import { CustomizeModal } from './components/CustomizeModal';
-import { GuestManagerModal } from './components/GuestManagerModal';
 import { ParticleBackground } from './components/ParticleBackground';
 import { MusicPlayer } from './components/MusicPlayer';
-import { EntranceEnvelopeModal } from './components/EntranceEnvelopeModal';
-import { PersonalizedWelcomeBanner } from './components/PersonalizedWelcomeBanner';
-import { getGuestFromUrl } from './utils/urlParams';
+import { PresentationCardModal } from './components/PresentationCardModal';
+import { getInvitationToken } from './utils/urlParams';
+import { fetchInvitation, InvitationResponse } from './utils/invitationApi';
 import { EventDetails } from './types';
 import { ArrowUp, Award, Sparkles, Heart } from 'lucide-react';
 
@@ -28,8 +27,8 @@ export const defaultEventDetails: EventDetails = {
   venueAddress: 'Calle 122 #9- 153',
   venueCity: 'Barranquilla, Colombia',
   organizerPhone: '573001234567',
-  quoteText: 'El futuro pertenece a quienes creen en la belleza de sus sueños y trabajan incansablemente para alcanzarlos.',
-  quoteAuthor: 'Eleanor Roosevelt',
+  quoteText: '“Así es que no dejemos de hacer lo que está bien, porque al debido tiempo cosecharemos si no nos cansamos”. Gálatas 6:9\n\n“Cada esfuerzo, cada sacrificio y cada día de perseverancia han valido la pena. Hoy celebramos el fruto de no rendirse y el comienzo de nuevos sueños. ¡Lo lograste!” 🎓✨',
+  quoteAuthor: '',
 };
 
 export function App() {
@@ -65,6 +64,20 @@ export function App() {
           parsed.venueName = 'Conjunto Encanto Caribe - Salón Social 2do Piso';
           parsed.venueAddress = 'Calle 122 #9- 153';
         }
+        if (
+          parsed.quoteText === 'El futuro pertenece a quienes creen en la belleza de sus sueños y trabajan incansablemente para alcanzarlos.' &&
+          parsed.quoteAuthor === 'Eleanor Roosevelt'
+        ) {
+          parsed.quoteText = defaultEventDetails.quoteText;
+          parsed.quoteAuthor = defaultEventDetails.quoteAuthor;
+        }
+        if (
+          parsed.quoteText === 'Así es que no dejemos de hacer lo que está bien, porque al debido tiempo cosecharemos si no nos cansamos.\n\nCada esfuerzo, cada sacrificio y cada día de perseverancia han valido la pena. Hoy celebramos el fruto de no rendirse y el comienzo de nuevos sueños. ¡Lo lograste! 🎓✨' &&
+          parsed.quoteAuthor === 'Gálatas 6:9'
+        ) {
+          parsed.quoteText = defaultEventDetails.quoteText;
+          parsed.quoteAuthor = defaultEventDetails.quoteAuthor;
+        }
         localStorage.setItem('graduation_event_details_v5', JSON.stringify(parsed));
         return parsed;
       } catch {
@@ -76,16 +89,53 @@ export function App() {
 
   const [isGiftModalOpen, setIsGiftModalOpen] = useState(false);
   const [isCustomizeOpen, setIsCustomizeOpen] = useState(false);
-  const [isGuestManagerOpen, setIsGuestManagerOpen] = useState(false);
   const [showBackToTop, setShowBackToTop] = useState(false);
 
-  // Extract personalized guest info from URL parameters (?guest=Nombre, ?invitado=Nombre, etc.)
-  const [guestParamInfo] = useState(() => getGuestFromUrl());
+  // Determine if this is a guest view (no admin params)
+  const [isGuestView] = useState(() => {
+    if (typeof window === 'undefined') return true;
+    const urlParams = new URLSearchParams(window.location.search);
+    const isDevEnv =
+      window.location.hostname.includes('ais-dev-') ||
+      window.location.hostname === 'localhost' ||
+      window.location.hostname.includes('127.0.0.1');
+    const hasAdminParam = urlParams.get('admin') === 'true' || urlParams.get('host') === '1';
+    return !(isDevEnv || hasAdminParam);
+  });
 
-  // Entrance Envelope Unveiling State
-  const [isEnvelopeOpen, setIsEnvelopeOpen] = useState(() => {
-    const hasSeenEnvelope = sessionStorage.getItem('has_opened_envelope_v2');
-    return !hasSeenEnvelope;
+  // Token de invitacion privado (?t=...)
+  const [{ token, hasToken }] = useState(() => getInvitationToken());
+
+  // Familia resuelta por la API (nunca se embebe en el bundle)
+  const [invitation, setInvitation] = useState<InvitationResponse | null>(null);
+  const [invitationLoading, setInvitationLoading] = useState(false);
+
+  useEffect(() => {
+    if (!hasToken) return;
+    let alive = true;
+    setInvitationLoading(true);
+    fetchInvitation(token)
+      .then((data) => {
+        if (!alive) return;
+        setInvitation(data);
+      })
+      .catch((err) => {
+        if (!alive) return;
+        console.error('Error cargando invitacion', err);
+        setInvitation({ ok: false, error: 'Error de conexion con la lista de invitados.' });
+      })
+      .finally(() => {
+        if (alive) setInvitationLoading(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [hasToken, token]);
+
+  // Presentation Card Unveiling State
+  const [isPresentationOpen, setIsPresentationOpen] = useState(() => {
+    const hasSeenPresentation = sessionStorage.getItem('has_seen_presentation_v1');
+    return !hasSeenPresentation;
   });
   const [autoPlayMusicTrigger, setAutoPlayMusicTrigger] = useState(false);
 
@@ -112,9 +162,9 @@ export function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleOpenInvitationEnvelope = (enableAudio: boolean) => {
-    setIsEnvelopeOpen(false);
-    sessionStorage.setItem('has_opened_envelope_v2', 'true');
+  const handleOpenPresentation = (enableAudio: boolean) => {
+    setIsPresentationOpen(false);
+    sessionStorage.setItem('has_seen_presentation_v1', 'true');
     if (enableAudio) {
       setAutoPlayMusicTrigger(true);
     }
@@ -128,23 +178,12 @@ export function App() {
       {/* Floating Elegant Classical Music Player in Top-Left */}
       <MusicPlayer autoPlayTrigger={autoPlayMusicTrigger} />
 
-      {/* Personalized Welcome Banner Alert (Triggered when guest parameter is present in URL) */}
-      {guestParamInfo.hasParams && (
-        <PersonalizedWelcomeBanner
-          guestName={guestParamInfo.guestName}
-          guestPhone={guestParamInfo.phone}
-          allocatedSeats={guestParamInfo.seats}
-          event={eventDetails}
-          onGoToRsvp={handleScrollToRsvp}
-        />
-      )}
-
       {/* Main Top Navigation Bar */}
       <Navbar
+        isGuestView={isGuestView}
         onOpenCustomize={() => setIsCustomizeOpen(true)}
         onOpenGiftModal={() => setIsGiftModalOpen(true)}
-        onOpenGuestManagerModal={() => setIsGuestManagerOpen(true)}
-        onOpenEnvelope={() => setIsEnvelopeOpen(true)}
+        onOpenPresentation={() => setIsPresentationOpen(true)}
       />
 
       {/* Page Sections */}
@@ -152,9 +191,12 @@ export function App() {
         {/* 1. Hero / Welcome Section */}
         <HeroSection
           event={eventDetails}
-          guestName={guestParamInfo.guestName}
-          allocatedSeats={guestParamInfo.seats}
+          guestName={invitation?.family?.label}
+          allocatedSeats={invitation?.family?.cupos}
+          hasConfirmed={Boolean(invitation?.saved)}
+          isAttending={(invitation?.saved?.total ?? 0) > 0}
           onConfirmClick={handleScrollToRsvp}
+          isGuestView={isGuestView}
         />
 
         {/* 2. Real-Time Countdown Timer */}
@@ -169,11 +211,12 @@ export function App() {
           onOpenGiftModal={() => setIsGiftModalOpen(true)}
         />
 
-        {/* 5. Secure RSVP Database Verification */}
+        {/* 5. Confirmacion de asistencia (familia resuelta por la API) */}
         <RsvpSection
           event={eventDetails}
-          initialGuestName={guestParamInfo.guestName}
-          initialPhone={guestParamInfo.phone}
+          token={token}
+          invitation={invitation}
+          invitationLoading={invitationLoading}
         />
       </main>
 
@@ -221,12 +264,14 @@ export function App() {
         </motion.button>
       )}
 
-      {/* Luxury Entrance Wax Seal Envelope Intro */}
-      <EntranceEnvelopeModal
+      {/* Elegant Presentation Card Intro */}
+      <PresentationCardModal
         event={eventDetails}
-        guestName={guestParamInfo.guestName}
-        isOpen={isEnvelopeOpen}
-        onOpenInvitation={handleOpenInvitationEnvelope}
+        guestName={invitation?.family?.label}
+        hasConfirmed={Boolean(invitation?.saved)}
+        isAttending={(invitation?.saved?.total ?? 0) > 0}
+        isOpen={isPresentationOpen}
+        onOpenInvitation={handleOpenPresentation}
       />
 
       {/* Modals */}
@@ -236,21 +281,18 @@ export function App() {
         event={eventDetails}
       />
 
-      <CustomizeModal
-        isOpen={isCustomizeOpen}
-        onClose={() => setIsCustomizeOpen(false)}
-        eventDetails={eventDetails}
-        onSave={(updated) => setEventDetails(updated)}
-        onReset={() => {
-          setEventDetails(defaultEventDetails);
-          localStorage.removeItem('graduation_event_details_v2');
-        }}
-      />
-
-      <GuestManagerModal
-        isOpen={isGuestManagerOpen}
-        onClose={() => setIsGuestManagerOpen(false)}
-      />
+      {!isGuestView && (
+        <CustomizeModal
+          isOpen={isCustomizeOpen}
+          onClose={() => setIsCustomizeOpen(false)}
+          eventDetails={eventDetails}
+          onSave={(updated) => setEventDetails(updated)}
+          onReset={() => {
+            setEventDetails(defaultEventDetails);
+            localStorage.removeItem('graduation_event_details_v2');
+          }}
+        />
+      )}
     </div>
   );
 }

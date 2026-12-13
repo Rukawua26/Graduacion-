@@ -30,7 +30,7 @@ export const GiftRegistryModal: React.FC<GiftRegistryModalProps> = ({
       id: 'nequi2',
       method: 'Nequi',
       label: 'Llave Nequi',
-      number: '3014923726',
+      number: '3014903726',
       badgeColor: 'bg-purple-900 border-purple-400/60 text-purple-200',
     },
     {
@@ -56,20 +56,23 @@ export const GiftRegistryModal: React.FC<GiftRegistryModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-purple-950/70 backdrop-blur-md">
+    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto p-3 bg-purple-950/70 backdrop-blur-md sm:items-center sm:p-4">
       <motion.div
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
         exit={{ opacity: 0, scale: 0.95 }}
-        className="glass-card-light rounded-3xl p-6 sm:p-8 border-gold-glow max-w-lg w-full relative shadow-2xl overflow-hidden"
+        className="glass-card-light my-auto max-h-[calc(100dvh-1.5rem)] rounded-3xl border-gold-glow max-w-lg w-full relative shadow-2xl overflow-hidden"
       >
         {/* Close Button */}
         <button
           onClick={onClose}
-          className="absolute top-4 right-4 p-2 rounded-full bg-purple-900/80 text-purple-200 hover:bg-purple-800 transition-colors border border-purple-500/40"
+          aria-label="Cerrar mesa de regalos"
+          className="absolute right-3 top-3 z-30 rounded-full border border-purple-200 bg-purple-950 p-2.5 text-white shadow-xl hover:bg-purple-800 transition-colors"
         >
           <X className="w-5 h-5" />
         </button>
+
+        <div className="max-h-[calc(100dvh-1.5rem)] overflow-y-auto overscroll-contain p-5 pt-14 sm:p-8 sm:pt-12">
 
         {/* Modal Header */}
         <div className="text-center mb-6">
@@ -164,6 +167,7 @@ export const GiftRegistryModal: React.FC<GiftRegistryModalProps> = ({
         >
           Entendido, Gracias
         </button>
+        </div>
       </motion.div>
     </div>
   );

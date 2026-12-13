@@ -75,7 +75,7 @@ export const CalendarQrModal: React.FC<CalendarQrModalProps> = ({
   const googleCalendarUrl = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(
     `Graduación - ${gradName}`
   )}&dates=${startIso}/${endIso}&details=${encodeURIComponent(
-    `Celebración y Gala de Graduación: ${degreeName}. Código de vestimenta: Rigurosa Etiqueta.`
+    `Celebración y Gala de Graduación: ${degreeName}. Código de vestimenta: Ropa Formal.`
   )}&location=${encodeURIComponent(
     `${venue}, ${address}, ${city}`
   )}`;

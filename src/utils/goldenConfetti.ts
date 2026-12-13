@@ -1,6 +1,30 @@
 import confetti from 'canvas-confetti';
 
-// Palette of luxury silver, platinum, diamond shimmer, and ice hues
+type ConfettiEmitter = ReturnType<typeof confetti.create>;
+
+let confettiEmitter: ConfettiEmitter | null = null;
+
+function getConfettiEmitter(): ConfettiEmitter | null {
+  if (typeof document === 'undefined' || !document.body) return null;
+  if (confettiEmitter) return confettiEmitter;
+
+  const canvas = document.createElement('canvas');
+  Object.assign(canvas.style, {
+    position: 'fixed',
+    top: '0',
+    left: '0',
+    width: '100vw',
+    height: '100vh',
+    pointerEvents: 'none',
+    zIndex: '100',
+  });
+  document.body.appendChild(canvas);
+  // The default worker uses a blob URL, which production CSP blocks.
+  confettiEmitter = confetti.create(canvas, { resize: true, useWorker: false });
+  return confettiEmitter;
+}
+
+// Palette of silver, platinum, diamond shimmer, and ice hues
 export const GOLDEN_PALETTE = [
   '#FFFFFF', // Pure Metallic White
   '#F8FAFC', // Platinum Sparkle
@@ -13,7 +37,7 @@ export const GOLDEN_PALETTE = [
 ];
 
 /**
- * Triggers a spectacular multi-stage Golden Confetti Rain effect.
+ * Triggers a multi-stage silver confetti rain effect.
  * Includes:
  * 1. An initial explosive golden burst
  * 2. Cascading golden rain falling from the top across the screen for several seconds
@@ -22,12 +46,14 @@ export const GOLDEN_PALETTE = [
 export function triggerGoldenConfettiRain(durationMs: number = 4000): void {
   // Check if browser / environment is ready
   if (typeof window === 'undefined') return;
+  const launchConfetti = getConfettiEmitter();
+  if (!launchConfetti) return;
 
   const animationEnd = Date.now() + durationMs;
 
   // 1. Initial Grand Golden Explosion
   try {
-    confetti({
+      launchConfetti({
       particleCount: 90,
       spread: 100,
       startVelocity: 45,
@@ -54,7 +80,7 @@ export function triggerGoldenConfettiRain(durationMs: number = 4000): void {
     const particleCount = Math.floor(18 * (timeLeft / durationMs)) + 6;
 
     // Golden rain drop 1: Left-to-Center top
-    confetti({
+    launchConfetti({
       particleCount,
       angle: 270, // Straight down
       spread: 60,
@@ -69,7 +95,7 @@ export function triggerGoldenConfettiRain(durationMs: number = 4000): void {
     });
 
     // Golden rain drop 2: Center-to-Right top
-    confetti({
+    launchConfetti({
       particleCount,
       angle: 270,
       spread: 60,
@@ -86,7 +112,7 @@ export function triggerGoldenConfettiRain(durationMs: number = 4000): void {
 
   // 3. Side Gold Cannons at 600ms & 1400ms
   setTimeout(() => {
-    confetti({
+    launchConfetti({
       particleCount: 50,
       angle: 60,
       spread: 65,
@@ -95,7 +121,7 @@ export function triggerGoldenConfettiRain(durationMs: number = 4000): void {
       shapes: ['star', 'circle'],
       scalar: 1.1,
     });
-    confetti({
+    launchConfetti({
       particleCount: 50,
       angle: 120,
       spread: 65,
@@ -107,7 +133,7 @@ export function triggerGoldenConfettiRain(durationMs: number = 4000): void {
   }, 600);
 
   setTimeout(() => {
-    confetti({
+    launchConfetti({
       particleCount: 65,
       angle: 70,
       spread: 75,
@@ -116,7 +142,7 @@ export function triggerGoldenConfettiRain(durationMs: number = 4000): void {
       shapes: ['star', 'square'],
       scalar: 1.3,
     });
-    confetti({
+    launchConfetti({
       particleCount: 65,
       angle: 110,
       spread: 75,

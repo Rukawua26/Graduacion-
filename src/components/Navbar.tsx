@@ -1,34 +1,22 @@
 import React, { useState, useEffect } from 'react';
-import { Share2, Edit3, Check, Menu, X, Users, Gift, MailOpen } from 'lucide-react';
+import { Share2, Edit3, Check, Menu, X, Users, Gift, MailOpen, Sparkles } from 'lucide-react';
 
 interface NavbarProps {
+  isGuestView: boolean;
   onOpenCustomize: () => void;
   onOpenGiftModal: () => void;
-  onOpenGuestManagerModal: () => void;
-  onOpenEnvelope: () => void;
+  onOpenPresentation: () => void;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
+  isGuestView,
   onOpenCustomize,
   onOpenGiftModal,
-  onOpenGuestManagerModal,
-  onOpenEnvelope,
+  onOpenPresentation,
 }) => {
   const [copied, setCopied] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-
-  // Check if admin / host edit tools should be visible (e.g. in development or via ?admin=true / ?host=1)
-  const isHostEditor = (() => {
-    if (typeof window === 'undefined') return false;
-    const isDevEnv =
-      window.location.hostname.includes('ais-dev-') ||
-      window.location.hostname === 'localhost' ||
-      window.location.hostname.includes('127.0.0.1');
-    const urlParams = new URLSearchParams(window.location.search);
-    const hasAdminParam = urlParams.get('admin') === 'true' || urlParams.get('host') === '1';
-    return isDevEnv || hasAdminParam;
-  })();
 
   useEffect(() => {
     const handleScroll = () => {
@@ -64,6 +52,8 @@ export const Navbar: React.FC<NavbarProps> = ({
     { name: 'Mesa de Regalos', action: onOpenGiftModal },
     { name: 'Confirmar RSVP', href: '#rsvp', highlight: true },
   ];
+
+  const showAdminControls = !isGuestView;
 
   return (
     <header
@@ -121,15 +111,17 @@ export const Navbar: React.FC<NavbarProps> = ({
 
         {/* Control Actions */}
         <div className="flex items-center space-x-2 sm:space-x-2.5">
-          {/* Re-open Envelope Intro Button */}
-          <button
-            onClick={onOpenEnvelope}
-            title="Ver Sobre de Gala y Sello Real de Entrada"
-            className="p-2 sm:px-3 sm:py-1.5 rounded-full border border-slate-300/60 bg-purple-950/80 hover:bg-purple-900 text-slate-100 transition-all shadow-sm active:scale-95 flex items-center space-x-1.5"
-          >
-            <MailOpen className="w-4 h-4 text-slate-100" />
-            <span className="hidden lg:inline text-xs font-bold">Sobre de Gala</span>
-          </button>
+          {/* Re-open Presentation Card Button (hidden in guest view if already seen) */}
+          {!isGuestView && (
+            <button
+              onClick={onOpenPresentation}
+              title="Ver Tarjeta de Presentación"
+              className="p-2 sm:px-3 sm:py-1.5 rounded-full border border-slate-300/60 bg-purple-950/80 hover:bg-purple-900 text-slate-100 transition-all shadow-sm active:scale-95 flex items-center space-x-1.5"
+            >
+              <Sparkles className="w-4 h-4 text-slate-100" />
+              <span className="hidden lg:inline text-xs font-bold">Presentación</span>
+            </button>
+          )}
 
           {/* Share button */}
           <button
@@ -144,20 +136,8 @@ export const Navbar: React.FC<NavbarProps> = ({
             )}
           </button>
 
-          {/* Guest Database Manager button (Host Tool - Only for Admin/Studio) */}
-          {isHostEditor && (
-            <button
-              onClick={onOpenGuestManagerModal}
-              title="Administrar Lista de Invitados Autorizados"
-              className="hidden sm:flex items-center space-x-1.5 px-3 py-1.5 rounded-full border border-purple-400/50 bg-purple-950/80 hover:bg-purple-900 text-purple-200 text-xs font-bold transition-all shadow-sm cursor-pointer"
-            >
-              <Users className="w-3.5 h-3.5 text-slate-200" />
-              <span>Lista Invitados</span>
-            </button>
-          )}
-
-          {/* Edit Event Details button (Only for Admin/Studio) */}
-          {isHostEditor && (
+          {/* Edit Event Details button (Only for Admin) */}
+          {showAdminControls && (
             <button
               onClick={onOpenCustomize}
               title="Personalizar datos de graduado y lugar"
@@ -209,41 +189,30 @@ export const Navbar: React.FC<NavbarProps> = ({
               )
             )}
             <div className="border-t border-purple-800/60 pt-3 flex flex-col space-y-2">
-              <button
-                onClick={() => {
-                  onOpenEnvelope();
-                  setMobileMenuOpen(false);
-                }}
-                className="flex items-center space-x-2 text-slate-200 text-sm py-2 font-bold bg-purple-950/90 px-3 rounded-xl border border-slate-300/40 cursor-pointer"
-              >
-                <MailOpen className="w-4 h-4 text-slate-200" />
-                <span>Ver Sobre de Gala & Sello de Entrada</span>
-              </button>
+              {!isGuestView && (
+                <button
+                  onClick={() => {
+                    onOpenPresentation();
+                    setMobileMenuOpen(false);
+                  }}
+                  className="flex items-center space-x-2 text-slate-200 text-sm py-2 font-bold bg-purple-950/90 px-3 rounded-xl border border-slate-300/40 cursor-pointer"
+                >
+                  <Sparkles className="w-4 h-4 text-slate-200" />
+                  <span>Ver Tarjeta de Presentación</span>
+                </button>
+              )}
 
-              {isHostEditor && (
-                <>
-                  <button
-                    onClick={() => {
-                      onOpenGuestManagerModal();
-                      setMobileMenuOpen(false);
-                    }}
-                    className="flex items-center space-x-2 text-purple-200 text-sm py-2 font-bold bg-purple-950/80 px-3 rounded-xl border border-purple-500/30 cursor-pointer"
-                  >
-                    <Users className="w-4 h-4 text-slate-200" />
-                    <span>Administrar Lista de Invitados Autorizados</span>
-                  </button>
-
-                  <button
-                    onClick={() => {
-                      onOpenCustomize();
-                      setMobileMenuOpen(false);
-                    }}
-                    className="flex items-center space-x-2 text-slate-200 text-sm py-2 font-bold bg-slate-900/80 px-3 rounded-xl border border-slate-300/30 cursor-pointer"
-                  >
-                    <Edit3 className="w-4 h-4 text-slate-200" />
-                    <span>Personalizar Datos de la Invitación</span>
-                  </button>
-                </>
+              {showAdminControls && (
+                <button
+                  onClick={() => {
+                    onOpenCustomize();
+                    setMobileMenuOpen(false);
+                  }}
+                  className="flex items-center space-x-2 text-slate-200 text-sm py-2 font-bold bg-slate-900/80 px-3 rounded-xl border border-slate-300/30 cursor-pointer"
+                >
+                  <Edit3 className="w-4 h-4 text-slate-200" />
+                  <span>Personalizar Datos de la Invitación</span>
+                </button>
               )}
             </div>
           </div>

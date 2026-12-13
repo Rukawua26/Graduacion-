@@ -6,3 +6,19 @@ coverage/
 *.log
 .env*
 !.env.example
+data/
+
+# Ficheros generados con enlaces privados (contienen tokens y telefonos)
+invitaciones*.csv
+.vercel
+
+# Directorios no necesarios para el deploy
+exports/
+design/
+docs/
+odd/
+.playwright-mcp/
+Videos/
+opencode.json
+src/pages/
+src/components/bracelets/

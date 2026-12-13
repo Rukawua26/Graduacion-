@@ -1,54 +1,48 @@
-// Utility to extract invited guest details from URL parameters
-// Supported URL search parameter variations:
-// ?guest=Carlos+Pérez, ?invitado=Carlos+Pérez, ?nombre=Carlos+Pérez, ?to=Carlos+Pérez, ?name=Carlos+Pérez
-// Phone parameters (optional): ?phone=3001234567, ?tel=3001234567, ?telefono=3001234567
-// Seats parameters (optional): ?seats=3, ?cupos=3, ?pases=3
+// Utility para leer el token de invitacion de la URL.
+// Formato esperado: /?t=TOKEN   (tambien acepta #t=TOKEN)
+//
+// Nota: los parametros antiguos (guest, phone, seats) se eliminaron a proposito:
+// exponian nombres y telefonos en la barra de direcciones y en el historial.
 
-export interface GuestUrlParams {
-  guestName: string;
-  phone?: string;
-  seats?: number;
-  hasParams: boolean;
+export interface InvitationUrlParams {
+  token: string;
+  hasToken: boolean;
 }
 
-export function getGuestFromUrl(): GuestUrlParams {
+const TOKEN_PATTERN = /^[0-9A-Z]{6,16}$/;
+
+export function getInvitationToken(): InvitationUrlParams {
   if (typeof window === 'undefined') {
-    return { guestName: '', hasParams: false };
+    return { token: '', hasToken: false };
   }
 
   try {
-    const searchParams = new URLSearchParams(window.location.search);
-    
-    // Also check hash in case URL formatted as /#rsvp?guest=...
-    let hashParams: URLSearchParams | null = null;
-    if (window.location.hash && window.location.hash.includes('?')) {
-      const hashQuery = window.location.hash.split('?')[1];
-      hashParams = new URLSearchParams(hashQuery);
+    const params = new URLSearchParams(window.location.search);
+    let token = (params.get('t') || '').trim();
+
+    if (!token && window.location.hash) {
+      const hash = window.location.hash.replace(/^#/, '');
+      const hashParams = new URLSearchParams(hash.includes('?') ? hash.split('?')[1] : hash);
+      token = (hashParams.get('t') || '').trim();
     }
 
-    const getParam = (keys: string[]): string => {
-      for (const key of keys) {
-        const val = searchParams.get(key) || hashParams?.get(key);
-        if (val && val.trim().length > 0) {
-          return decodeURIComponent(val.trim());
-        }
-      }
-      return '';
-    };
-
-    const guestName = getParam(['guest', 'invitado', 'nombre', 'name', 'to', 'invitada', 'para']);
-    const phone = getParam(['phone', 'tel', 'telefono', 'celular', 'mobile']);
-    const seatsStr = getParam(['seats', 'cupos', 'cupo', 'pases', 'personas']);
-    const seats = seatsStr && !isNaN(parseInt(seatsStr, 10)) ? parseInt(seatsStr, 10) : undefined;
-
+    const clean = token.toUpperCase();
     return {
-      guestName,
-      phone: phone || undefined,
-      seats,
-      hasParams: guestName.length > 0,
+      token: TOKEN_PATTERN.test(clean) ? clean : '',
+      hasToken: TOKEN_PATTERN.test(clean),
     };
   } catch (error) {
-    console.error('Error parsing guest url params:', error);
-    return { guestName: '', hasParams: false };
+    console.error('Error leyendo token de invitacion:', error);
+    return { token: '', hasToken: false };
+  }
+}
+
+export function cleanInvitationUrl(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const url = window.location.origin + window.location.pathname;
+    window.history.replaceState({}, document.title, url);
+  } catch {
+    /* sin efecto */
   }
 }

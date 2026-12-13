@@ -10,19 +10,9 @@ interface MusicTrack {
 
 const PLAYLIST: MusicTrack[] = [
   {
-    title: 'Piano & Strings Symphony',
-    artist: 'Gala Instrumental',
-    url: 'https://cdn.pixabay.com/download/audio/2022/05/27/audio_1808fbf07a.mp3?filename=ambient-piano-logo-11654.mp3',
-  },
-  {
-    title: 'Cinematic Dream Waltz',
-    artist: 'Orchestral Celebration',
-    url: 'https://cdn.pixabay.com/download/audio/2022/01/18/audio_d0a13f69d2.mp3?filename=cinematic-piano-strings-10711.mp3',
-  },
-  {
-    title: 'Triumphant Academic Anthem',
-    artist: 'Graduation Symphony',
-    url: 'https://cdn.pixabay.com/download/audio/2021/08/04/audio_0625c1539c.mp3?filename=hopeful-piano-112621.mp3',
+    title: '졸업 (Graduación)',
+    artist: '방탄소년들',
+    url: '/graduacion.mp3',
   },
 ];
 
@@ -58,6 +48,12 @@ export const MusicPlayer: React.FC<MusicPlayerProps> = ({ autoPlayTrigger }) => 
       audio.play().catch(() => {
         setIsPlaying(false);
       });
+    } else if (currentTrackIndex === 0 && !hasInteracted) {
+      // Intenta iniciar la musica al entrar; el navegador puede bloquear
+      // autoplay con sonido hasta que la persona interactue con la pagina.
+      audio.play()
+        .then(() => setIsPlaying(true))
+        .catch(() => setIsPlaying(false));
     }
 
     return () => {
@@ -181,7 +177,7 @@ export const MusicPlayer: React.FC<MusicPlayerProps> = ({ autoPlayTrigger }) => 
 
             <div className="hidden sm:block text-left">
               <span className="text-[10px] uppercase font-bold tracking-wider text-amber-300 block leading-tight">
-                {isPlaying ? 'Música Clásica' : 'Música'}
+                {isPlaying ? 'Música de graduación' : 'Música'}
               </span>
               <span className="text-[9px] text-purple-200 block truncate max-w-[90px]">
                 {isPlaying ? currentTrack.title : 'Tocar para sonar'}
@@ -280,13 +276,15 @@ export const MusicPlayer: React.FC<MusicPlayerProps> = ({ autoPlayTrigger }) => 
 
               {/* Action Buttons: Next Track / Close */}
               <div className="flex items-center justify-between pt-1 border-t border-purple-800/60 text-xs">
-                <button
-                  onClick={handleNextTrack}
-                  className="px-2.5 py-1.5 rounded-lg bg-purple-900/80 hover:bg-purple-800 border border-amber-400/40 text-amber-200 text-[11px] font-bold flex items-center space-x-1 transition-colors"
-                >
-                  <span>Siguiente Pieza</span>
-                  <ChevronRight className="w-3.5 h-3.5 text-amber-400" />
-                </button>
+                {PLAYLIST.length > 1 && (
+                  <button
+                    onClick={handleNextTrack}
+                    className="px-2.5 py-1.5 rounded-lg bg-purple-900/80 hover:bg-purple-800 border border-amber-400/40 text-amber-200 text-[11px] font-bold flex items-center space-x-1 transition-colors"
+                  >
+                    <span>Siguiente Pieza</span>
+                    <ChevronRight className="w-3.5 h-3.5 text-amber-400" />
+                  </button>
+                )}
 
                 <button
                   onClick={() => setIsExpanded(false)}

@@ -1,8 +1,7 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   ShieldCheck,
-  Search,
   CheckCircle,
   XCircle,
   UserCheck,
@@ -12,987 +11,679 @@ import {
   AlertCircle,
   Lock,
   Sparkles,
-  Phone,
   Send,
   RefreshCw,
   QrCode,
-  Calendar,
   Smartphone,
   CheckCircle2,
-  Clock,
-  ExternalLink,
   Edit3,
   Check,
+  Link2,
 } from 'lucide-react';
-import confetti from 'canvas-confetti';
-import { EventDetails, AuthorizedGuest } from '../types';
-import { findGuestInDatabase, getGuestDatabase, saveGuestDatabase } from '../data/guestList';
+import { EventDetails } from '../types';
 import { VipPassModal } from './VipPassModal';
 import { ConfirmationToast, ToastNotificationData } from './ConfirmationToast';
 import { CalendarQrModal } from './CalendarQrModal';
 import { triggerGoldenConfettiRain } from '../utils/goldenConfetti';
 import { useDeviceDetection } from '../hooks/useDeviceDetection';
 import {
-  saveRsvpRecord,
-  getGuestRsvpStatus,
-  getAllRsvpRecords,
-  RSVP_EVENT_KEY,
-  RsvpRecord,
-} from '../utils/rsvpStorage';
+  fetchInvitation,
+  confirmInvitation,
+  claimWhatsappNotification,
+  InvitationResponse,
+} from '../utils/invitationApi';
 
 interface RsvpSectionProps {
   event: EventDetails;
-  initialGuestName?: string;
-  initialPhone?: string;
+  /** Token de la invitacion (?t=...) */
+  token: string;
+  /** Familia cargada por App desde /api/invitation */
+  invitation: InvitationResponse | null;
+  invitationLoading: boolean;
 }
 
 export const RsvpSection: React.FC<RsvpSectionProps> = ({
   event,
-  initialGuestName = '',
-  initialPhone = '',
+  token,
+  invitation,
+  invitationLoading,
 }) => {
   const device = useDeviceDetection();
-  // Input states
-  const [inputName, setInputName] = useState(initialGuestName);
-  const [inputPhone, setInputPhone] = useState(initialPhone);
-  const [nameTouched, setNameTouched] = useState(false);
-  const [phoneTouched, setPhoneTouched] = useState(false);
 
-  // Real-time validation computation for Guest Name
-  const nameValidation = useMemo(() => {
-    const trimmed = inputName.trim();
-    if (!trimmed) {
-      return {
-        isValid: false,
-        error: nameTouched ? 'El nombre completo es obligatorio para consultar la lista.' : null,
-      };
-    }
-    if (trimmed.length < 3) {
-      return {
-        isValid: false,
-        error: 'El nombre debe tener al menos 3 letras.',
-      };
-    }
-    // Check if contains digits
-    if (/\d/.test(trimmed)) {
-      return {
-        isValid: false,
-        error: 'El nombre no debe contener números.',
-      };
-    }
-    // Check for weird symbols
-    if (/[!@#$%^&*()_+=\[\]{};:"\\|<>/?~`]/.test(trimmed)) {
-      return {
-        isValid: false,
-        error: 'El nombre contiene caracteres especiales no válidos.',
-      };
-    }
-    return { isValid: true, error: null };
-  }, [inputName, nameTouched]);
-
-  // Real-time validation computation for Phone
-  const phoneValidation = useMemo(() => {
-    const trimmed = inputPhone.trim();
-    const cleanDigits = inputPhone.replace(/\D/g, '');
-
-    if (!trimmed) {
-      return {
-        isValid: false,
-        error: phoneTouched ? 'El número de teléfono registrado es obligatorio.' : null,
-      };
-    }
-    // Check if user accidentally typed letters
-    if (/[a-zA-Z]/.test(inputPhone)) {
-      return {
-        isValid: false,
-        error: 'El teléfono solo debe contener números (sin letras).',
-      };
-    }
-    if (cleanDigits.length > 0 && cleanDigits.length < 7) {
-      return {
-        isValid: false,
-        error: `Número incompleto: ingresa al menos 7 dígitos (${cleanDigits.length}/7-10).`,
-      };
-    }
-    if (cleanDigits.length > 15) {
-      return {
-        isValid: false,
-        error: 'El número excede el máximo permitido de 15 dígitos.',
-      };
-    }
-    return { isValid: true, error: null };
-  }, [inputPhone, phoneTouched]);
-
-  // Live match check against database when both fields are syntactically valid
-  const liveMatchedGuest = useMemo(() => {
-    if (!nameValidation.isValid || !phoneValidation.isValid) return null;
-    return findGuestInDatabase(inputName, inputPhone);
-  }, [inputName, inputPhone, nameValidation.isValid, phoneValidation.isValid]);
-
-  // Lookup state
-  const [verifiedGuest, setVerifiedGuest] = useState<AuthorizedGuest | null>(null);
-  const [savedRsvpRecord, setSavedRsvpRecord] = useState<RsvpRecord | null>(null);
-  const [searchError, setSearchError] = useState<string | null>(null);
-  const [allConfirmedRecords, setAllConfirmedRecords] = useState<Record<string, RsvpRecord>>(() =>
-    getAllRsvpRecords()
-  );
-
-  // Form confirmation options
-  const [isAttending, setIsAttending] = useState<boolean>(true);
-  const [selectedCompanions, setSelectedCompanions] = useState<string[]>([]);
-  const [dietaryNotes, setDietaryNotes] = useState('');
-  const [congratulations, setCongratulations] = useState('');
+  const [selected, setSelected] = useState<string[]>([]);
+  const [responded, setResponded] = useState<string[]>([]);
+  const [attemptsUsed, setAttemptsUsed] = useState(0);
+  const [note, setNote] = useState('');
   const [isSubmitted, setIsSubmitted] = useState(false);
+  const [saved, setSaved] = useState<InvitationResponse['saved'] | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
   const [showVipPass, setShowVipPass] = useState(false);
   const [showCalendarQr, setShowCalendarQr] = useState(false);
   const [toastData, setToastData] = useState<ToastNotificationData | null>(null);
+  const [touched, setTouched] = useState(false);
+  // Telefono del organizador: lo devuelve la API (variable ORGANIZER_PHONE)
+  const [organizerPhone, setOrganizerPhone] = useState('573014903726');
+  const [whatsappSent, setWhatsappSent] = useState(false);
+  const [isClaimingWhatsapp, setIsClaimingWhatsapp] = useState(false);
+  const [whatsappError, setWhatsappError] = useState<string | null>(null);
+  const [showWhatsappPrompt, setShowWhatsappPrompt] = useState(false);
+  const [confirmationMessage, setConfirmationMessage] = useState<string | null>(null);
+  const [focusWhatsapp, setFocusWhatsapp] = useState(false);
+  const whatsappActionRef = useRef<HTMLDivElement>(null);
 
-  // Listen for RSVP updates across tabs / window events
+  const family = invitation?.family || null;
+  const maxCupos = family?.cupos ?? 0;
+  const members = family?.members ?? [];
+
+  // Hidratar la respuesta guardada; una familia nueva empieza sin asistentes seleccionados.
   useEffect(() => {
-    const handleStorageUpdate = () => {
-      setAllConfirmedRecords(getAllRsvpRecords());
-      if (verifiedGuest) {
-        const currentStatus = getGuestRsvpStatus(verifiedGuest.id || verifiedGuest.nombre);
-        setSavedRsvpRecord(currentStatus);
-      }
-    };
-    window.addEventListener(RSVP_EVENT_KEY, handleStorageUpdate);
-    window.addEventListener('storage', handleStorageUpdate);
-    return () => {
-      window.removeEventListener(RSVP_EVENT_KEY, handleStorageUpdate);
-      window.removeEventListener('storage', handleStorageUpdate);
-    };
-  }, [verifiedGuest]);
-
-  // Sync initial values if passed later
-  useEffect(() => {
-    if (initialGuestName && !inputName) {
-      setInputName(initialGuestName);
-    }
-    if (initialPhone && !inputPhone) {
-      setInputPhone(initialPhone);
-    }
-  }, [initialGuestName, initialPhone]);
-
-  // Hydrate form from existing RSVP state if guest has already confirmed
-  const hydrateGuestData = (guest: AuthorizedGuest) => {
-    const existing = getGuestRsvpStatus(guest.id || guest.nombre || guest.telefono);
-    if (existing) {
-      setSavedRsvpRecord(existing);
-      setIsAttending(existing.isAttending);
-      setSelectedCompanions(existing.companions || []);
-      setDietaryNotes(existing.dietaryRestrictions || '');
-      setCongratulations(existing.congratulations || '');
+    if (!family) return;
+    setAttemptsUsed(invitation?.attempts?.used ?? 0);
+    if (invitation?.saved) {
+      setSelected(invitation.saved.attending || []);
+      setResponded(family.members);
+      setNote(invitation.saved.note || '');
+      setSaved(invitation.saved);
+      setIsSubmitted(true);
+      setWhatsappSent(Boolean(invitation.whatsapp?.sent));
+      setShowWhatsappPrompt(invitation.whatsapp?.sent === false);
     } else {
-      setSavedRsvpRecord(null);
-      setIsAttending(true);
-      setSelectedCompanions([...guest.nombresAcompanantes]);
-      setDietaryNotes('');
-      setCongratulations('');
+      setSelected([]);
+      setResponded([]);
+      setNote('');
+      setSaved(null);
+      setIsSubmitted(false);
+      setWhatsappSent(false);
+      setShowWhatsappPrompt(false);
     }
+    setTouched(false);
+  }, [family?.key, invitation?.saved, invitation?.whatsapp?.sent, invitation?.attempts?.used]);
+
+  useEffect(() => {
+    if (!focusWhatsapp || !saved || !isSubmitted) return;
+    requestAnimationFrame(() => {
+      whatsappActionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      setFocusWhatsapp(false);
+    });
+  }, [focusWhatsapp, isSubmitted, saved]);
+
+  const overLimit = selected.length > maxCupos;
+  const allAnswered = responded.length === members.length;
+  const isLocked = attemptsUsed >= 2;
+
+  const notAttending = useMemo(() => {
+    if (!family) return [];
+    return family.members.filter((m) => responded.includes(m) && !selected.includes(m));
+  }, [family, selected, responded]);
+
+  const setMemberAttendance = (name: string, willAttend: boolean) => {
+    if (isLocked) return;
+    if (willAttend && !selected.includes(name) && selected.length >= maxCupos) return;
+    const isNewAttendingSelection = willAttend && !selected.includes(name);
+    setSelected((previous) => willAttend
+      ? [...previous.filter((member) => member !== name), name]
+      : previous.filter((member) => member !== name));
+    setResponded((previous) => previous.includes(name) ? previous : [...previous, name]);
+    if (isNewAttendingSelection) triggerGoldenConfettiRain(4000);
   };
 
-  // Step 1: Verification against Guest List Database
-  const handleVerifyGuest = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setNameTouched(true);
-    setPhoneTouched(true);
-    setSearchError(null);
+    if (!family || !token) return;
+    setTouched(true);
+    setSubmitError(null);
+    setConfirmationMessage(null);
 
-    if (!nameValidation.isValid || !phoneValidation.isValid) {
-      if (nameValidation.error) {
-        setSearchError(nameValidation.error);
-      } else if (phoneValidation.error) {
-        setSearchError(phoneValidation.error);
-      } else {
-        setSearchError('Por favor verifica los campos obligatorios antes de continuar.');
-      }
+    if (overLimit) {
+      setSubmitError(`Solo tienen ${maxCupos} cupo(s) disponible(s).`);
+      return;
+    }
+    if (!allAnswered) {
+      setSubmitError('Elige Asistiré o No asistiré para cada integrante.');
       return;
     }
 
-    const matchedGuest = findGuestInDatabase(inputName, inputPhone);
+    setIsSaving(true);
+    try {
+      const result = await confirmInvitation(token, selected, notAttending, note.trim());
+      if (!result.ok || !result.saved) {
+        if (result.locked) setAttemptsUsed(2);
+        setSubmitError(result.error || 'No se pudo guardar la confirmacion.');
+        return;
+      }
 
-    if (matchedGuest) {
-      setVerifiedGuest(matchedGuest);
-      hydrateGuestData(matchedGuest);
-      setSearchError(null);
-    } else {
-      setSearchError(
-        'Lo sentimos, no encontramos tu registro en la lista oficial de invitados o los datos no coinciden. Por favor verifica la ortografía o contacta al graduado.'
+      const wasAlreadySubmitted = isSubmitted && Boolean(saved);
+      setSaved(result.saved);
+      setAttemptsUsed(result.attempts?.used ?? attemptsUsed + 1);
+      if (result.whatsapp?.organizerPhone) setOrganizerPhone(result.whatsapp.organizerPhone);
+      setWhatsappSent(Boolean(result.whatsappSent));
+      setWhatsappError(null);
+      setShowWhatsappPrompt(!result.whatsappSent);
+      setFocusWhatsapp(!result.whatsappSent);
+      setConfirmationMessage(
+        result.whatsappSent
+          ? 'Tu respuesta fue guardada. Esta version ya tenia la notificacion de WhatsApp abierta.'
+          : wasAlreadySubmitted
+            ? 'Tu respuesta fue actualizada. Ahora envia la nueva confirmacion por WhatsApp.'
+            : 'Tu respuesta fue guardada. Ahora envia tu confirmacion por WhatsApp.'
       );
-      setVerifiedGuest(null);
-      setSavedRsvpRecord(null);
+      setIsSubmitted(true);
+
+      setToastData({
+        guestName: family.label,
+        isAttending: result.saved.total > 0,
+        totalSeats: result.saved.total,
+      });
+
+    } catch (err) {
+      console.error('Error confirmando', err);
+      setSubmitError('Error de conexion. Intenta de nuevo.');
+    } finally {
+      setIsSaving(false);
     }
   };
 
-  const toggleCompanion = (companionName: string) => {
-    setSelectedCompanions((prev) =>
-      prev.includes(companionName)
-        ? prev.filter((c) => c !== companionName)
-        : [...prev, companionName]
-    );
+  const buildWhatsappUrl = (phone = organizerPhone) => {
+    const attending = saved?.attending ?? selected;
+    const missing = saved?.notAttending ?? notAttending;
+
+    let msg = `*CONFIRMACION DE ASISTENCIA - GRADUACION DE ${event.graduateName.toUpperCase()}*\n\n`;
+    msg += `*Familia:* ${family?.label ?? ''}\n`;
+    msg += `*Asisten (${attending.length}):* ${attending.length ? attending.join(', ') : 'Ninguno'}\n`;
+    if (missing.length) {
+      msg += `*No asisten (${missing.length}):* ${missing.join(', ')}\n`;
+    }
+    msg += `*Total de asistentes:* ${attending.length} persona(s)\n`;
+    const trimmedNote = (saved?.note ?? note).trim();
+    if (trimmedNote) msg += `*Nota:* ${trimmedNote}\n`;
+    msg += `\nEnviado desde la invitacion digital.`;
+
+    return `https://wa.me/${phone.replace(/\D/g, '')}?text=${encodeURIComponent(msg)}`;
   };
 
-  // Reset verification to allow searching another guest name
-  const handleResetSearch = () => {
-    setVerifiedGuest(null);
-    setSavedRsvpRecord(null);
-    setSearchError(null);
+  const handleWhatsappClick = async () => {
+    if (!family || !saved || whatsappSent || isClaimingWhatsapp) return;
+    setWhatsappError(null);
+
+    // Abrimos una ventana vacia durante el gesto del usuario para evitar que el
+    // navegador bloquee WhatsApp cuando la respuesta de la API tarde unos ms.
+    const popup = window.open('', '_blank');
+    if (!popup) {
+      setWhatsappError('El navegador bloqueo la ventana. Permite ventanas emergentes e intenta de nuevo.');
+      return;
+    }
+    popup.document.title = 'Abriendo WhatsApp...';
+    setIsClaimingWhatsapp(true);
+    try {
+      const result = await claimWhatsappNotification(
+        token,
+        saved.attending,
+        saved.notAttending,
+        saved.note
+      );
+      if (!result.ok) {
+        popup.close();
+        setWhatsappSent(Boolean(result.alreadySent));
+        setWhatsappError(result.error || 'No se pudo registrar la notificacion.');
+        return;
+      }
+
+      const phone = result.whatsapp?.organizerPhone || organizerPhone;
+      setOrganizerPhone(phone);
+      setWhatsappSent(true);
+      popup.location.href = buildWhatsappUrl(phone);
+    } catch (err) {
+      popup.close();
+      console.error('Error abriendo WhatsApp', err);
+      setWhatsappError('No se pudo registrar la notificacion. Intenta de nuevo.');
+    } finally {
+      setIsClaimingWhatsapp(false);
+    }
+  };
+
+  const confirmAgain = () => {
+    setShowVipPass(false);
     setIsSubmitted(false);
-    setInputName('');
-    setInputPhone('');
-    setNameTouched(false);
-    setPhoneTouched(false);
-    setSelectedCompanions([]);
-    setDietaryNotes('');
-    setCongratulations('');
+    setTouched(false);
+    setConfirmationMessage(null);
+    setShowWhatsappPrompt(false);
   };
 
-  // Step 2: Final Confirmation & WhatsApp Redirect
-  const handleFinalConfirm = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!verifiedGuest) return;
+  const sectionPadding = device.isMobile ? 'py-6 px-3' : device.isTablet ? 'py-16 px-6' : 'py-20 px-4';
 
-    // Trigger luxury golden confetti rain automatically
-    if (isAttending) {
-      triggerGoldenConfettiRain(4500);
-    }
-
-    // Format WhatsApp message text strictly as requested
-    const totalPeopleAttending = isAttending ? 1 + selectedCompanions.length : 0;
-    const companionsText =
-      selectedCompanions.length > 0
-        ? selectedCompanions.join(', ')
-        : 'Sin acompañantes adicionales';
-
-    const nowIso = new Date().toISOString();
-
-    // 1. Save persistent RSVP record in localStorage using our robust manager
-    const newRecord: RsvpRecord = {
-      id: verifiedGuest.id,
-      guestName: verifiedGuest.nombre,
-      phone: verifiedGuest.telefono,
-      isAttending,
-      attendingSeats: totalPeopleAttending,
-      companions: selectedCompanions,
-      dietaryRestrictions: dietaryNotes,
-      congratulations,
-      confirmedAt: nowIso,
-    };
-
-    saveRsvpRecord(newRecord);
-    setSavedRsvpRecord(newRecord);
-    setIsSubmitted(true);
-
-    // Show luxury confirmation toast feedback
-    setToastData({
-      guestName: verifiedGuest.nombre,
-      isAttending,
-      totalSeats: totalPeopleAttending,
-    });
-
-    if (isAttending) {
-      setTimeout(() => {
-        setShowVipPass(true);
-      }, 1500);
-    }
-
-    let messageText = `*CONFIRMACIÓN DE ASISTENCIA - GRADUACIÓN DE ${event.graduateName.toUpperCase()}*\n\n`;
-    messageText += `👤 *Invitado Principal:* ${verifiedGuest.nombre}\n`;
-    messageText += `📱 *Teléfono:* ${verifiedGuest.telefono}\n`;
-    messageText += `🎟️ *Cupos Asignados:* ${verifiedGuest.cupos}\n`;
-    messageText += `✨ *Estado de Asistencia:* ${isAttending ? '¡SÍ ASISTIRÉ! 🎉 (CONFIRMADO)' : 'No podré asistir'}\n`;
-
-    if (isAttending) {
-      messageText += `👥 *Acompañantes Confirmados (${selectedCompanions.length}):* ${companionsText}\n`;
-      messageText += `📊 *Total Asistentes:* ${totalPeopleAttending} persona(s)\n`;
-    }
-
-    if (dietaryNotes.trim()) {
-      messageText += `🍽️ *Restricciones Alimenticias / Notas:* ${dietaryNotes}\n`;
-    }
-
-    if (congratulations.trim()) {
-      messageText += `💬 *Felicitaciones:* "${congratulations}"\n`;
-    }
-
-    const cleanPhone = (event?.organizerPhone || '5215551234567').replace(/\D/g, '');
-    const encodedMessage = encodeURIComponent(messageText);
-    const whatsappUrl = `https://wa.me/${cleanPhone}?text=${encodedMessage}`;
-
-    // Open WhatsApp after brief feedback delay
-    setTimeout(() => {
-      window.open(whatsappUrl, '_blank');
-    }, 1200);
-  };
-
-  const isConfirmedGuest = Boolean(savedRsvpRecord || verifiedGuest?.confirmed);
-
-  return (
-    <section
-      id="rsvp"
-      className={`relative z-10 bg-transparent ${
-        device.isMobile ? 'py-12 px-3' : device.isTablet ? 'py-16 px-6' : 'py-20 px-4'
-      }`}
-    >
-      <div className="max-w-3xl mx-auto">
-        {/* Section Header */}
-        <motion.div
-          initial={{ opacity: 0, y: 35 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: '-50px' }}
-          transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
-          className={`text-center ${device.isMobile ? 'mb-8' : 'mb-12'}`}
-        >
-          <div className="inline-flex items-center space-x-2 px-3.5 py-1 rounded-full bg-purple-950/80 border border-purple-400/40 mb-3 text-xs font-bold uppercase tracking-widest text-purple-200 shadow-md">
-            <ShieldCheck className="w-4 h-4 text-purple-300" />
-            <span>Validación Segura de Invitados</span>
-          </div>
-          <h2
-            className={`font-extrabold text-purple-300 text-lilac-title drop-shadow-md leading-tight ${
-              device.isSmallMobile
-                ? 'text-2xl mb-2'
-                : device.isMobile
-                ? 'text-3xl mb-2.5'
-                : 'text-3xl sm:text-5xl mb-3'
-            }`}
-          >
-            CONFIRMACIÓN DE ASISTENCIA (RSVP)
-          </h2>
-          <p
-            className={`text-slate-200 max-w-xl mx-auto font-medium ${
-              device.isMobile ? 'text-xs sm:text-sm mb-3' : 'text-sm sm:text-base mb-4'
-            }`}
-          >
-            Por control de aforo y seguridad del evento, ingresa tu nombre y teléfono registrados para verificar tus cupos asignados.
-          </p>
-
-          {/* Quick QR Generation Pill */}
-          <div className="flex justify-center">
+  // --- Estados sin familia valida ---
+  if (!token) {
+    return (
+      <section id="rsvp" className={`relative z-10 bg-transparent ${sectionPadding}`}>
+        <div className="max-w-3xl mx-auto">
+          <SectionHeader device={device} />
+          <div className="glass-card-light rounded-3xl border-gold-glow shadow-2xl p-6 sm:p-10 relative overflow-hidden text-center">
+            <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-bl from-slate-300/20 via-slate-200/10 to-transparent pointer-events-none" />
+            <Link2 className="w-12 h-12 text-amber-400 mx-auto mb-4" />
+            <h3 className="text-xl sm:text-2xl font-serif font-extrabold text-purple-200 text-lilac-title mb-2">
+              Confirmacion con invitacion personalizada
+            </h3>
+            <p className="text-sm text-slate-200 max-w-lg mx-auto">
+              Para confirmar tu asistencia necesitas el enlace que te enviamos por WhatsApp. Si no lo
+              encuentras, contacta a la organizadora.
+            </p>
             <button
+              type="button"
               onClick={() => setShowCalendarQr(true)}
-              className={`inline-flex items-center space-x-2 rounded-full bg-purple-950/90 hover:bg-purple-900 border border-slate-300/60 text-slate-100 hover:text-white font-bold transition-all shadow-md active:scale-95 cursor-pointer hover:border-slate-200 ${
-                device.isMobile ? 'px-3.5 py-1 text-[11px]' : 'px-4 py-1.5 text-xs'
-              }`}
+              className="mt-6 inline-flex items-center space-x-2 rounded-full border border-amber-400/50 bg-purple-950/90 hover:bg-purple-900 text-amber-300 text-xs font-bold uppercase tracking-wider px-5 py-2.5"
             >
-              <QrCode className="w-3.5 h-3.5 text-slate-200" />
-              <span>Escanear y Guardar en Calendario (QR)</span>
-              <Smartphone className="w-3 h-3 text-slate-200" />
+              <QrCode className="w-4 h-4 text-amber-400" />
+              <span>Guardar evento en calendario</span>
             </button>
           </div>
-        </motion.div>
+        </div>
+        <CalendarQrModal event={event} isOpen={showCalendarQr} onClose={() => setShowCalendarQr(false)} />
+      </section>
+    );
+  }
 
-        {/* Main Verification Card */}
+  if (invitationLoading && !family) {
+    return (
+      <section id="rsvp" className={`relative z-10 bg-transparent ${sectionPadding}`}>
+        <div className="max-w-3xl mx-auto">
+          <SectionHeader device={device} />
+          <div className="glass-card-light rounded-3xl border-gold-glow p-6 sm:p-10 text-center">
+            <motion.div animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 1.2, ease: 'linear' }} className="w-8 h-8 mx-auto mb-3 border-2 border-amber-400 border-t-transparent rounded-full" />
+            <p className="text-sm text-slate-200">Cargando tu invitacion...</p>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
+  if (invitation && !invitation.ok) {
+    return (
+      <section id="rsvp" className={`relative z-10 bg-transparent ${sectionPadding}`}>
+        <div className="max-w-3xl mx-auto">
+          <SectionHeader device={device} />
+          <div className="glass-card-light rounded-3xl border border-rose-500/60 p-6 sm:p-10 text-center">
+            <AlertTriangle className="w-10 h-10 text-rose-400 mx-auto mb-3" />
+            <h3 className="text-lg font-bold text-white mb-2">No encontramos tu invitacion</h3>
+            <p className="text-xs text-purple-200 max-w-md mx-auto">
+              {invitation.error ||
+                'El enlace puede ser incorrecto o la lista no esta disponible. Contacta a la organizadora.'}
+            </p>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
+  if (!family) return null;
+
+  // --- Familia valida ---
+  return (
+    <section id="rsvp" className={`relative z-10 bg-transparent ${sectionPadding}`}>
+      <div className="max-w-3xl mx-auto">
+        <SectionHeader device={device} />
+
         <motion.div
           initial={{ opacity: 0, y: 40 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: '-40px' }}
           transition={{ duration: 0.8, delay: 0.15, ease: [0.22, 1, 0.36, 1] }}
-          className={`glass-card-light rounded-3xl border-gold-glow shadow-2xl relative overflow-hidden ${
-            device.isSmallMobile ? 'p-4 sm:p-6' : device.isMobile ? 'p-5 sm:p-8' : 'p-6 sm:p-10'
-          }`}
+          className="glass-card-light rounded-3xl border-gold-glow shadow-2xl p-5 sm:p-10 relative overflow-hidden"
         >
-          {/* Silver Decorative Corner Banner */}
           <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-bl from-slate-300/20 via-slate-200/10 to-transparent pointer-events-none" />
 
-          {!verifiedGuest ? (
-            /* STEP 1: VERIFICATION FORM */
-            <motion.form
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              onSubmit={handleVerifyGuest}
-              className="space-y-6"
-            >
-              <div className="p-4 rounded-2xl bg-slate-900/90 border border-slate-300/50 flex items-start space-x-3 text-slate-200 text-xs sm:text-sm font-medium">
-                <Lock className="w-5 h-5 text-slate-200 shrink-0 mt-0.5" />
-                <div>
-                  <strong className="text-slate-100">Lista Oficial Restringida:</strong> Solo las personas previamente invitadas por el graduado pueden verificar y confirmar asistencia.
-                </div>
+          {/* Cabecera de familia */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+            <div className="flex items-center space-x-3">
+              <div className="w-11 h-11 rounded-2xl bg-purple-950 border border-slate-300/50 flex items-center justify-center shrink-0">
+                <Users className="w-5 h-5 text-slate-200" />
               </div>
-
-              {/* Campo: Nombre Completo */}
               <div>
-                <div className="flex items-center justify-between mb-2">
-                  <label className="block text-xs font-bold text-slate-200 uppercase tracking-wider">
-                    Nombre Completo del Invitado *
-                  </label>
-                  {nameValidation.isValid && (
-                    <span className="text-[11px] font-bold text-emerald-400 flex items-center space-x-1 animate-in fade-in">
-                      <Check className="w-3.5 h-3.5" />
-                      <span>Nombre válido</span>
-                    </span>
-                  )}
-                </div>
-                <div className="relative">
-                  <input
-                    type="text"
-                    required
-                    value={inputName}
-                    onFocus={() => setNameTouched(true)}
-                    onChange={(e) => {
-                      setInputName(e.target.value);
-                      if (!nameTouched) setNameTouched(true);
-                      if (searchError) setSearchError(null);
-                    }}
-                    placeholder="Ej. Carlos Pérez"
-                    className={`w-full px-4 py-3.5 pl-11 pr-11 rounded-xl text-white placeholder-purple-300/60 text-sm font-semibold outline-none transition-all ${
-                      nameValidation.error && nameTouched
-                        ? 'bg-rose-950/40 border-2 border-rose-500 text-white focus:ring-2 focus:ring-rose-500/30'
-                        : nameValidation.isValid
-                        ? 'bg-emerald-950/25 border-2 border-emerald-400/80 text-white focus:border-emerald-400 focus:ring-2 focus:ring-emerald-400/30'
-                        : 'bg-purple-950/80 border border-purple-400/50 focus:border-amber-400 focus:ring-2 focus:ring-amber-400/30'
-                    }`}
-                  />
-                  <Search
-                    className={`w-5 h-5 absolute left-3.5 top-3.5 transition-colors ${
-                      nameValidation.error && nameTouched
-                        ? 'text-rose-400'
-                        : nameValidation.isValid
-                        ? 'text-emerald-400'
-                        : 'text-amber-400'
-                    }`}
-                  />
-                  {nameValidation.isValid && (
-                    <CheckCircle2 className="w-5 h-5 text-emerald-400 absolute right-3.5 top-3.5 animate-in zoom-in-50 duration-200" />
-                  )}
-                  {nameValidation.error && nameTouched && (
-                    <AlertCircle className="w-5 h-5 text-rose-400 absolute right-3.5 top-3.5 animate-pulse" />
-                  )}
-                </div>
-
-                {/* Integrated Error Message for Name */}
-                <AnimatePresence>
-                  {nameValidation.error && nameTouched && (
-                    <motion.div
-                      initial={{ opacity: 0, y: -4, height: 0 }}
-                      animate={{ opacity: 1, y: 0, height: 'auto' }}
-                      exit={{ opacity: 0, y: -4, height: 0 }}
-                      transition={{ duration: 0.2 }}
-                      className="mt-1.5 px-3 py-1.5 rounded-xl bg-rose-950/90 border border-rose-500/60 text-rose-200 text-xs font-semibold flex items-center space-x-2 shadow-sm"
-                    >
-                      <AlertCircle className="w-3.5 h-3.5 text-rose-400 shrink-0" />
-                      <span>{nameValidation.error}</span>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
+                <span className="text-[10px] font-bold text-amber-300 uppercase tracking-widest block">
+                  Invitacion a nombre de
+                </span>
+                <span className="text-base sm:text-lg font-extrabold text-white">{family.label}</span>
               </div>
+            </div>
 
-              {/* Campo: Teléfono Móvil */}
-              <div>
-                <div className="flex items-center justify-between mb-2">
-                  <label className="block text-xs font-bold text-amber-300 uppercase tracking-wider">
-                    Teléfono Móvil Registrado *
-                  </label>
-                  <div className="flex items-center space-x-2">
-                    {inputPhone.replace(/\D/g, '').length > 0 && (
-                      <span className="text-[10px] text-purple-300 font-mono bg-purple-900/60 px-2 py-0.5 rounded-md border border-purple-400/20">
-                        {inputPhone.replace(/\D/g, '').length} dígitos
-                      </span>
-                    )}
-                    {phoneValidation.isValid && (
-                      <span className="text-[11px] font-bold text-emerald-400 flex items-center space-x-1 animate-in fade-in">
-                        <Check className="w-3.5 h-3.5" />
-                        <span>Teléfono válido</span>
-                      </span>
-                    )}
-                  </div>
-                </div>
-                <div className="relative">
-                  <input
-                    type="tel"
-                    required
-                    value={inputPhone}
-                    onFocus={() => setPhoneTouched(true)}
-                    onChange={(e) => {
-                      setInputPhone(e.target.value);
-                      if (!phoneTouched) setPhoneTouched(true);
-                      if (searchError) setSearchError(null);
-                    }}
-                    placeholder="Ej. 3001234567 o +573001234567"
-                    className={`w-full px-4 py-3.5 pl-11 pr-11 rounded-xl text-white placeholder-purple-300/60 text-sm font-semibold outline-none transition-all ${
-                      phoneValidation.error && phoneTouched
-                        ? 'bg-rose-950/40 border-2 border-rose-500 text-white focus:ring-2 focus:ring-rose-500/30'
-                        : phoneValidation.isValid
-                        ? 'bg-emerald-950/25 border-2 border-emerald-400/80 text-white focus:border-emerald-400 focus:ring-2 focus:ring-emerald-400/30'
-                        : 'bg-purple-950/80 border border-purple-400/50 focus:border-amber-400 focus:ring-2 focus:ring-amber-400/30'
-                    }`}
-                  />
-                  <Phone
-                    className={`w-5 h-5 absolute left-3.5 top-3.5 transition-colors ${
-                      phoneValidation.error && phoneTouched
-                        ? 'text-rose-400'
-                        : phoneValidation.isValid
-                        ? 'text-emerald-400'
-                        : 'text-amber-400'
-                    }`}
-                  />
-                  {phoneValidation.isValid && (
-                    <CheckCircle2 className="w-5 h-5 text-emerald-400 absolute right-3.5 top-3.5 animate-in zoom-in-50 duration-200" />
-                  )}
-                  {phoneValidation.error && phoneTouched && (
-                    <AlertCircle className="w-5 h-5 text-rose-400 absolute right-3.5 top-3.5 animate-pulse" />
-                  )}
-                </div>
-
-                {/* Integrated Error Message for Phone */}
-                <AnimatePresence>
-                  {phoneValidation.error && phoneTouched && (
-                    <motion.div
-                      initial={{ opacity: 0, y: -4, height: 0 }}
-                      animate={{ opacity: 1, y: 0, height: 'auto' }}
-                      exit={{ opacity: 0, y: -4, height: 0 }}
-                      transition={{ duration: 0.2 }}
-                      className="mt-1.5 px-3 py-1.5 rounded-xl bg-rose-950/90 border border-rose-500/60 text-rose-200 text-xs font-semibold flex items-center space-x-2 shadow-sm"
-                    >
-                      <AlertCircle className="w-3.5 h-3.5 text-rose-400 shrink-0" />
-                      <span>{phoneValidation.error}</span>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </div>
-
-              {/* Live Match Notification Banner (when both valid and in list) */}
-              <AnimatePresence>
-                {liveMatchedGuest && (
-                  <motion.div
-                    initial={{ opacity: 0, scale: 0.95, y: -6 }}
-                    animate={{ opacity: 1, scale: 1, y: 0 }}
-                    exit={{ opacity: 0, scale: 0.95, y: -6 }}
-                    className="p-3.5 rounded-2xl bg-gradient-to-r from-emerald-950/95 via-purple-950/95 to-emerald-950/95 border border-emerald-400/80 shadow-[0_0_20px_rgba(16,185,129,0.25)] flex items-center justify-between gap-3 text-white"
-                  >
-                    <div className="flex items-center space-x-3">
-                      <div className="w-8 h-8 rounded-xl bg-emerald-500 text-purple-950 flex items-center justify-center font-bold text-sm shrink-0 shadow-md">
-                        <Sparkles className="w-4 h-4 text-purple-950 animate-pulse" />
-                      </div>
-                      <div>
-                        <div className="flex items-center space-x-1.5">
-                          <span className="text-[10px] font-extrabold uppercase tracking-widest text-emerald-300">
-                            Invitación Oficial Detectada
-                          </span>
-                        </div>
-                        <p className="text-xs font-bold text-white">
-                          ¡Hola, <strong className="text-amber-300">{liveMatchedGuest.nombre}</strong>! Tienes {liveMatchedGuest.cupos} cupo(s) reservados.
-                        </p>
-                      </div>
-                    </div>
-
-                    <span className="text-[10px] bg-emerald-500/30 text-emerald-200 px-2 py-0.5 rounded-full border border-emerald-400/50 uppercase font-black tracking-wider shrink-0 hidden sm:inline-block">
-                      Listo
-                    </span>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-
-              {/* Error Message */}
-              {searchError && (
-                <motion.div
-                  initial={{ opacity: 0, y: -10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  className="p-4 rounded-2xl bg-rose-950/80 border border-rose-500/60 text-rose-200 text-xs sm:text-sm font-semibold flex items-start space-x-3"
+            <div className="flex items-center space-x-2">
+              <span className="px-3 py-1 rounded-full bg-amber-950/80 border border-amber-400 text-amber-300 text-[11px] font-bold uppercase tracking-wider">
+                {maxCupos} cupo(s) asignados
+              </span>
+              {isSubmitted && saved && (
+                <span
+                  className={`px-3 py-1 rounded-full text-[11px] font-extrabold uppercase tracking-wider border ${
+                    saved.total > 0
+                      ? 'bg-emerald-500/20 border-emerald-400 text-emerald-300'
+                      : 'bg-rose-500/20 border-rose-400 text-rose-300'
+                  }`}
                 >
-                  <AlertTriangle className="w-5 h-5 text-rose-400 shrink-0 mt-0.5" />
-                  <span>{searchError}</span>
-                </motion.div>
+                  {saved.total > 0 ? `Confirmado: ${saved.total}` : 'No asistiran'}
+                </span>
+              )}
+            </div>
+          </div>
+
+          {/* Banner de estado ya confirmado */}
+          {isSubmitted && saved && (
+            <div
+              className={`p-4 sm:p-5 rounded-2xl mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+                saved.total > 0
+                  ? 'bg-gradient-to-r from-emerald-950/95 via-purple-950/95 to-emerald-950/95 border-2 border-emerald-400'
+                  : 'bg-gradient-to-r from-rose-950/95 via-purple-950/95 to-rose-950/95 border-2 border-rose-400'
+              }`}
+            >
+              <div className="flex items-center space-x-3">
+                <div
+                  className={`w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 ${
+                    saved.total > 0 ? 'bg-emerald-500' : 'bg-rose-500'
+                  }`}
+                >
+                  {saved.total > 0 ? (
+                    <CheckCircle2 className="w-5 h-5 text-white" />
+                  ) : (
+                    <XCircle className="w-5 h-5 text-white" />
+                  )}
+                </div>
+                <div>
+                  <h4
+                    className={`text-xs sm:text-sm font-extrabold uppercase tracking-wide ${
+                      saved.total > 0 ? 'text-emerald-300' : 'text-rose-300'
+                    }`}
+                  >
+                    {saved.total > 0 ? 'Asistencia confirmada' : 'Registrado: no asistiran'}
+                  </h4>
+                  <p className="text-[11px] text-purple-200">
+                    {saved.confirmedAt
+                      ? `Guardado el ${new Date(saved.confirmedAt).toLocaleDateString('es-ES', {
+                          day: 'numeric',
+                          month: 'long',
+                        })} a las ${new Date(saved.confirmedAt).toLocaleTimeString('es-ES', {
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })}`
+                      : 'Tu respuesta quedo registrada.'}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                {attemptsUsed < 2 && (
+                  <button
+                    type="button"
+                    onClick={confirmAgain}
+                    className="py-2 px-3 rounded-xl bg-purple-900/90 hover:bg-purple-800 border border-amber-400/60 text-amber-200 text-[11px] font-bold flex items-center space-x-1.5"
+                  >
+                    <Edit3 className="w-3.5 h-3.5" />
+                    <span>Modificar ({2 - attemptsUsed} oportunidad(es))</span>
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+
+          {isLocked && (
+            <div className="mb-5 rounded-2xl border-2 border-amber-400/70 bg-amber-950/70 p-4 text-center text-amber-100">
+              <p className="font-extrabold">La confirmación de esta familia está cerrada.</p>
+              <p className="mt-1 text-sm">Ya se utilizaron las 2 oportunidades disponibles.</p>
+            </div>
+          )}
+
+          {!isLocked && attemptsUsed > 0 && (
+            <p className="mb-4 text-center text-sm font-semibold text-amber-200">
+              Te queda {2 - attemptsUsed} oportunidad para confirmar o actualizar.
+            </p>
+          )}
+
+          <form onSubmit={handleSubmit} className={`space-y-6 ${isLocked ? 'pointer-events-none opacity-60' : ''}`}>
+            {/* Lista de integrantes */}
+            <div>
+              <label className="mb-3 block text-xs font-bold uppercase tracking-wider text-amber-300">
+                Elige una opción para cada integrante ({responded.length}/{members.length} respondidos · {selected.length}/{maxCupos} cupos)
+              </label>
+
+              {/* Aviso para invitaciones registradas sin cupos */}
+              {maxCupos === 0 && (
+                <p className="mb-3 p-3 rounded-xl bg-purple-950/80 border border-purple-400/50 text-[11px] text-purple-200 leading-relaxed">
+                  Esta invitación está registrada sin cupos disponibles. Selecciona “No asistiré”
+                  para cada integrante y confirma para avisarnos.
+                </p>
               )}
 
-              <button
-                type="submit"
-                className="w-full py-4 rounded-2xl btn-gold text-sm font-bold uppercase tracking-wider flex items-center justify-center space-x-2 shadow-lg hover:scale-[1.01] active:scale-95 transition-transform"
-              >
-                <ShieldCheck className="w-5 h-5" />
-                <span>Verificar Mi Invitación</span>
-              </button>
-
-              {/* Quick Action: Generate Calendar QR Code Directly */}
-              <div className="pt-2 border-t border-purple-800/60">
-                <button
-                  type="button"
-                  onClick={() => setShowCalendarQr(true)}
-                  className="w-full py-3 px-4 rounded-xl border border-amber-400/50 bg-purple-950/90 hover:bg-purple-900 text-amber-300 hover:text-amber-200 text-xs font-bold tracking-wider uppercase flex items-center justify-center space-x-2 transition-all shadow-md active:scale-95 cursor-pointer"
-                >
-                  <QrCode className="w-4 h-4 text-amber-400" />
-                  <span>Generar Código QR para Calendario Móvil</span>
-                  <Smartphone className="w-3.5 h-3.5 text-amber-300 opacity-80" />
-                </button>
-              </div>
-
-              {/* Sample guest hint for demonstration (Only visible in Development or when ?admin=true is passed) */}
-              {(() => {
-                if (typeof window === 'undefined') return false;
-                const isDev =
-                  window.location.hostname.includes('ais-dev-') ||
-                  window.location.hostname === 'localhost' ||
-                  window.location.hostname.includes('127.0.0.1');
-                const urlParams = new URLSearchParams(window.location.search);
-                return isDev || urlParams.get('admin') === 'true' || urlParams.get('test') === '1';
-              })() && (
-                <div className="text-center pt-2 space-y-2">
-                  <p className="text-xs text-purple-300 italic font-medium">
-                    ¿Probando el sistema? Selecciona o escribe alguno de los invitados de prueba:
-                  </p>
-                  <div className="flex flex-wrap justify-center gap-2">
-                    {[
-                      { name: 'Carlos Pérez', phone: '3001234567' },
-                      { name: 'María Gómez', phone: '3109876543' },
-                      { name: 'Alejandro Martínez', phone: '3201112233' },
-                    ].map((sample, idx) => {
-                      const sampleConfirmed = getGuestRsvpStatus(sample.name) !== null;
-                      return (
+              <div className="space-y-2">
+                {members.map((name) => {
+                  const willAttend = selected.includes(name);
+                  const hasAnswered = responded.includes(name);
+                  const cannotAttend = !willAttend && selected.length >= maxCupos;
+                  return (
+                    <div
+                      key={name}
+                      className="rounded-xl border border-purple-400/40 bg-purple-950/70 p-4"
+                    >
+                      <p className="mb-3 text-base font-bold text-white">{name}</p>
+                      <div role="group" aria-label={`Respuesta para ${name}`} className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                         <button
-                          key={idx}
                           type="button"
-                          onClick={() => {
-                            setInputName(sample.name);
-                            setInputPhone(sample.phone);
-                            setNameTouched(true);
-                            setPhoneTouched(true);
-                            setSearchError(null);
-                          }}
-                          className={`text-xs px-3 py-1.5 rounded-xl border transition-all flex items-center space-x-1.5 cursor-pointer ${
-                            sampleConfirmed
-                              ? 'bg-emerald-950/80 border-emerald-400 text-emerald-200 hover:bg-emerald-900'
-                              : 'bg-purple-950/80 border-purple-400/40 text-amber-200 hover:bg-purple-900'
+                          aria-pressed={willAttend}
+                          disabled={isLocked || cannotAttend}
+                          onClick={() => setMemberAttendance(name, true)}
+                          className={`min-h-12 rounded-xl border-2 px-4 py-3 text-sm font-extrabold transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
+                            willAttend
+                              ? 'border-emerald-300 bg-emerald-700 text-white'
+                              : 'border-emerald-500/50 bg-emerald-950/40 text-emerald-200 hover:bg-emerald-900/70'
                           }`}
                         >
-                          <span className="font-bold">{sample.name}</span>
-                          {sampleConfirmed ? (
-                            <span className="text-[10px] bg-emerald-500/20 text-emerald-300 font-extrabold px-1.5 py-0.2 rounded-full border border-emerald-400/40 flex items-center space-x-0.5">
-                              <CheckCircle2 className="w-2.5 h-2.5" />
-                              <span>Confirmado</span>
-                            </span>
-                          ) : (
-                            <span className="text-[10px] text-purple-300">({sample.phone})</span>
-                          )}
+                          {willAttend ? '✓ Asistiré' : 'Asistiré'}
                         </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-            </motion.form>
-          ) : (
-            /* STEP 2: VERIFIED GUEST CONFIRMATION FORM */
-            <motion.form
-              initial={{ opacity: 0, scale: 0.98 }}
-              animate={{ opacity: 1, scale: 1 }}
-              onSubmit={handleFinalConfirm}
-              className="space-y-6"
-            >
-              {/* Confirmed Status Label / Alert Banner if guest has previously confirmed or just confirmed */}
-              {isConfirmedGuest ? (
-                <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-emerald-950/95 via-purple-950/95 to-emerald-950/95 border-2 border-emerald-400 shadow-[0_0_25px_rgba(16,185,129,0.25)] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-                  <div className="flex items-center space-x-3">
-                    <div className="w-11 h-11 rounded-2xl bg-emerald-500 text-white flex items-center justify-center shrink-0 shadow-lg ring-2 ring-emerald-300/60">
-                      <CheckCircle2 className="w-6 h-6 animate-pulse" />
-                    </div>
-                    <div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h4 className="text-sm sm:text-base font-extrabold text-emerald-300 uppercase tracking-wide">
-                          Estado: Asistencia Confirmada (Confirmed)
-                        </h4>
-                        <span className="text-[10px] bg-emerald-500/25 text-emerald-300 px-2 py-0.5 rounded-full border border-emerald-400 font-black tracking-wider">
-                          ✅ CONFIRMADO
-                        </span>
+                        <button
+                          type="button"
+                          aria-pressed={hasAnswered && !willAttend}
+                          disabled={isLocked}
+                          onClick={() => setMemberAttendance(name, false)}
+                          className={`min-h-12 rounded-xl border-2 px-4 py-3 text-sm font-extrabold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+                            hasAnswered && !willAttend
+                              ? 'border-rose-300 bg-rose-800 text-white'
+                              : 'border-rose-500/50 bg-rose-950/40 text-rose-200 hover:bg-rose-900/70'
+                          }`}
+                        >
+                          {hasAnswered && !willAttend ? '✓ No asistiré' : 'No asistiré'}
+                        </button>
                       </div>
-                      <p className="text-xs text-purple-200 mt-0.5">
-                        {savedRsvpRecord?.confirmedAt
-                          ? `Registrado el ${new Date(savedRsvpRecord.confirmedAt).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })} a las ${new Date(savedRsvpRecord.confirmedAt).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}`
-                          : 'Tu confirmación oficial está guardada en la base de datos.'}
-                      </p>
                     </div>
+                  );
+                })}
+              </div>
+
+              {!allAnswered && (
+                <p className="mt-3 text-sm font-semibold text-amber-200">
+                  Falta elegir una opción para {members.length - responded.length} integrante(s).
+                </p>
+              )}
+
+              {overLimit && (
+                <p className="mt-2 text-[11px] font-bold text-rose-300 flex items-center space-x-1.5">
+                  <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                  <span>
+                    Seleccionaste {selected.length} y solo tienes {maxCupos} cupo(s). Quita{' '}
+                    {selected.length - maxCupos} persona(s).
+                  </span>
+                </p>
+              )}
+            </div>
+
+            {/* Error */}
+            {submitError && (
+              <motion.div
+                initial={{ opacity: 0, y: -10 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="p-4 rounded-2xl bg-rose-950/90 border border-rose-500/60 text-rose-200 text-xs font-semibold flex items-start space-x-3"
+              >
+                <AlertTriangle className="w-5 h-5 text-rose-400 shrink-0 mt-0.5" />
+                <span>{submitError}</span>
+              </motion.div>
+            )}
+
+            {/* Enviar */}
+            <button
+              type="submit"
+              disabled={isSaving || overLimit || !allAnswered || isLocked}
+              className={`w-full py-4 rounded-2xl text-sm font-extrabold uppercase tracking-wider flex items-center justify-center space-x-2 shadow-xl transition-transform ${
+                isSaving || overLimit || !allAnswered || isLocked
+                  ? 'bg-slate-700 text-slate-400 cursor-not-allowed'
+                  : 'btn-gold hover:scale-[1.01] active:scale-95'
+              }`}
+            >
+              {isSaving ? (
+                <>
+                  <RefreshCw className="w-5 h-5 animate-spin" />
+                  <span>Guardando...</span>
+                </>
+              ) : (
+                <>
+                  <Check className="w-5 h-5" />
+                  <span>{isSubmitted ? 'Actualizar confirmacion' : 'Confirmar asistencia'}</span>
+                </>
+              )}
+            </button>
+          </form>
+
+          {/* Comprobante + acciones tras confirmar */}
+          <AnimatePresence>
+            {isSubmitted && saved && (
+              <motion.div
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: 'auto' }}
+                className="mt-6 space-y-3"
+              >
+                <div className="p-4 rounded-2xl bg-emerald-950/80 border border-emerald-400/60 text-emerald-200 text-xs font-bold text-center">
+                  {saved.total > 0
+                    ? `Confirmacion guardada: ${saved.total} persona(s) asistiran.`
+                    : 'Registramos que no asistiran. Gracias por avisar.'}
+                </div>
+
+                {confirmationMessage && (
+                  <div
+                    className={`p-4 rounded-2xl border-2 text-center ${
+                      showWhatsappPrompt
+                        ? 'bg-amber-950/80 border-amber-400 text-amber-100'
+                        : 'bg-purple-950/80 border-purple-400/60 text-purple-100'
+                    }`}
+                  >
+                    <p className="text-sm font-extrabold">{confirmationMessage}</p>
+                    {showWhatsappPrompt && (
+                      <p className="mt-1 text-[11px] text-amber-200/90">
+                        Pulsa el boton verde y luego pulsa Enviar dentro de WhatsApp.
+                      </p>
+                    )}
+                  </div>
+                )}
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div ref={whatsappActionRef} className="scroll-mt-24">
+                    <button
+                    type="button"
+                    onClick={handleWhatsappClick}
+                    disabled={whatsappSent || isClaimingWhatsapp}
+                    className={`py-3.5 px-4 rounded-2xl border-2 text-white text-xs sm:text-sm font-extrabold uppercase tracking-wider flex items-center justify-center space-x-2 shadow-lg transition-all ${
+                      whatsappSent
+                        ? 'border-emerald-500/60 bg-emerald-950/80 text-emerald-300 cursor-not-allowed'
+                        : isClaimingWhatsapp
+                          ? 'border-slate-400/60 bg-slate-700 text-slate-200 cursor-wait'
+                          : 'border-emerald-400 bg-gradient-to-r from-emerald-600 via-emerald-500 to-emerald-600 hover:scale-[1.01] active:scale-95'
+                    }`}
+                  >
+                    {whatsappSent ? <CheckCircle2 className="w-4 h-4" /> : <MessageCircle className="w-4 h-4" />}
+                    <span>
+                      {whatsappSent
+                        ? 'WhatsApp abierto para esta respuesta'
+                        : isClaimingWhatsapp
+                          ? 'Abriendo WhatsApp...'
+                          : 'Abrir WhatsApp y enviar'}
+                    </span>
+                    {!whatsappSent && !isClaimingWhatsapp && <Send className="w-4 h-4" />}
+                    </button>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto justify-end">
-                    <button
-                      type="button"
-                      onClick={() => triggerGoldenConfettiRain(4000)}
-                      className="py-2 px-3 rounded-xl bg-purple-900/90 hover:bg-purple-800 border border-amber-400/60 text-amber-200 text-xs font-bold flex items-center space-x-1.5 shadow-md active:scale-95 transition-all cursor-pointer"
-                      title="Lanzar Lluvia de Confeti Dorado"
-                    >
-                      <Sparkles className="w-3.5 h-3.5 text-amber-300 animate-pulse" />
-                      <span>Confeti ✨</span>
-                    </button>
+                  {saved.total > 0 && (
                     <button
                       type="button"
                       onClick={() => setShowVipPass(true)}
-                      className="py-2 px-3.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-purple-950 text-xs font-black uppercase tracking-wider flex items-center space-x-1.5 shadow-md active:scale-95 transition-all cursor-pointer"
+                      className="py-3.5 px-4 rounded-2xl border-2 border-amber-400 bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 text-purple-950 text-xs sm:text-sm font-extrabold uppercase tracking-wider flex items-center justify-center space-x-2 shadow-lg hover:scale-[1.01] active:scale-95 transition-all"
                     >
-                      <Sparkles className="w-4 h-4 text-purple-950" />
-                      <span>Ver Mi Pase VIP</span>
+                      <Sparkles className="w-4 h-4" />
+                      <span>Ver pase de acceso</span>
                     </button>
-                    <button
-                      type="button"
-                      onClick={handleResetSearch}
-                      className="p-2 text-amber-300 hover:text-white font-semibold text-xs flex items-center space-x-1 underline"
-                      title="Buscar otro invitado"
-                    >
-                      <RefreshCw className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                /* Standard Success Verification Banner */
-                <div className="p-4 rounded-2xl bg-emerald-950/80 border border-emerald-500/60 flex items-center justify-between">
-                  <div className="flex items-center space-x-3">
-                    <div className="w-10 h-10 rounded-full bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-md">
-                      <UserCheck className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <h4 className="text-sm font-bold text-white">
-                        ¡Invitación Verificada Exitosamente!
-                      </h4>
-                      <p className="text-xs text-emerald-300">
-                        Registro encontrado en la lista oficial
-                      </p>
-                    </div>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={handleResetSearch}
-                    className="p-2 text-amber-300 hover:text-white font-semibold text-xs flex items-center space-x-1 underline"
-                  >
-                    <RefreshCw className="w-3.5 h-3.5" />
-                    <span>Buscar otro</span>
-                  </button>
-                </div>
-              )}
-
-              {/* Locked Guest Fields */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-5 rounded-2xl bg-purple-950/80 border border-purple-400/40">
-                <div>
-                  <span className="text-[11px] font-bold text-amber-300 uppercase tracking-widest block mb-0.5">
-                    Invitado Principal (Bloqueado)
-                  </span>
-                  <div className="flex items-center space-x-2 text-white font-extrabold text-base">
-                    <span>{verifiedGuest.nombre}</span>
-                    <Lock className="w-3.5 h-3.5 text-amber-400" />
-                  </div>
-                </div>
-
-                <div>
-                  <span className="text-[11px] font-bold text-amber-300 uppercase tracking-widest block mb-0.5">
-                    Teléfono Registrado
-                  </span>
-                  <div className="flex items-center space-x-2 text-white font-extrabold text-base">
-                    <span>{verifiedGuest.telefono}</span>
-                    <Lock className="w-3.5 h-3.5 text-amber-400" />
-                  </div>
-                </div>
-              </div>
-
-              {/* Total Allocated Spots Banner */}
-              <div className="p-5 rounded-2xl bg-amber-950/80 border-2 border-amber-400 flex items-center justify-between">
-                <div className="flex items-center space-x-3">
-                  <Users className="w-6 h-6 text-amber-400" />
-                  <div>
-                    <span className="text-xs font-bold text-amber-300 uppercase tracking-wider block">
-                      Cupos Totales Asignados
-                    </span>
-                    <span className="text-xs text-purple-200">
-                      Incluye a ti y tus acompañantes pre-autorizados
-                    </span>
-                  </div>
-                </div>
-
-                <div className="text-3xl font-serif font-extrabold text-amber-300 px-4 py-1 rounded-xl bg-purple-900 border border-amber-400/60">
-                  {verifiedGuest.cupos}
-                </div>
-              </div>
-
-              {/* Attendance Selection */}
-              <div>
-                <label className="block text-xs font-bold text-amber-300 uppercase tracking-wider mb-3">
-                  ¿Asistirás al Evento? *
-                </label>
-                <div className="grid grid-cols-2 gap-4">
-                  <button
-                    type="button"
-                    onClick={() => setIsAttending(true)}
-                    className={`py-3.5 px-4 rounded-xl border font-bold text-sm flex items-center justify-center space-x-2 transition-all ${
-                      isAttending
-                        ? 'bg-amber-500 text-purple-950 border-amber-300 shadow-md ring-2 ring-amber-400'
-                        : 'bg-purple-950/80 text-purple-200 border-purple-400/40 hover:bg-purple-900'
-                    }`}
-                  >
-                    <CheckCircle className="w-5 h-5" />
-                    <span>Sí Asistiré</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setIsAttending(false)}
-                    className={`py-3.5 px-4 rounded-xl border font-bold text-sm flex items-center justify-center space-x-2 transition-all ${
-                      !isAttending
-                        ? 'bg-rose-900 text-white border-rose-500 shadow-md ring-2 ring-rose-400'
-                        : 'bg-purple-950/80 text-purple-200 border-purple-400/40 hover:bg-purple-900'
-                    }`}
-                  >
-                    <XCircle className="w-5 h-5" />
-                    <span>No Podré Asistir</span>
-                  </button>
-                </div>
-              </div>
-
-              {/* Companion Confirmation Checkboxes */}
-              {isAttending && (
-                <motion.div
-                  initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: 'auto' }}
-                  className="space-y-3"
-                >
-                  <label className="block text-xs font-bold text-amber-300 uppercase tracking-wider">
-                    Confirmar Acompañantes Autorizados ({selectedCompanions.length} de {verifiedGuest.nombresAcompanantes.length} seleccionados):
-                  </label>
-
-                  {verifiedGuest.nombresAcompanantes.length === 0 ? (
-                    <p className="text-xs text-purple-300 italic p-3 bg-purple-950/70 rounded-xl border border-purple-400/40">
-                      Tu invitación es individual (1 cupo).
-                    </p>
-                  ) : (
-                    <div className="space-y-2">
-                      {verifiedGuest.nombresAcompanantes.map((companionName, idx) => {
-                        const isChecked = selectedCompanions.includes(companionName);
-                        return (
-                          <div
-                            key={idx}
-                            onClick={() => toggleCompanion(companionName)}
-                            className={`p-3.5 rounded-xl border cursor-pointer flex items-center justify-between transition-all ${
-                              isChecked
-                                ? 'bg-amber-950/80 border-amber-400 text-amber-200 shadow-sm'
-                                : 'bg-purple-950/70 border-purple-400/40 text-purple-200 hover:bg-purple-900'
-                            }`}
-                          >
-                            <div className="flex items-center space-x-3">
-                              <input
-                                type="checkbox"
-                                checked={isChecked}
-                                onChange={() => toggleCompanion(companionName)}
-                                className="w-4 h-4 text-amber-500 rounded border-purple-400 focus:ring-amber-400"
-                              />
-                              <span className="text-sm font-semibold text-white">{companionName}</span>
-                            </div>
-                            <span className="text-[11px] font-bold text-amber-300 bg-purple-900 border border-amber-400/50 px-2 py-0.5 rounded-full">
-                              Acompañante Autorizado
-                            </span>
-                          </div>
-                        );
-                      })}
-                    </div>
                   )}
-                </motion.div>
-              )}
-
-              {/* Dietary Restrictions Note */}
-              {isAttending && (
-                <div>
-                  <label className="block text-xs font-bold text-amber-300 uppercase tracking-wider mb-2">
-                    Restricciones Alimenticias o Notas Especiales (Opcional)
-                  </label>
-                  <input
-                    type="text"
-                    value={dietaryNotes}
-                    onChange={(e) => setDietaryNotes(e.target.value)}
-                    placeholder="Ej. Menú vegetariano, alergia a frutos secos..."
-                    className="w-full px-4 py-3 rounded-xl bg-purple-950/80 border border-purple-400/50 focus:border-amber-400 text-white placeholder-purple-300 text-sm outline-none"
-                  />
-                </div>
-              )}
-
-              {/* Congratulations Message */}
-              <div>
-                <label className="block text-xs font-bold text-amber-300 uppercase tracking-wider mb-2">
-                  Mensaje de Felicitación para el Graduado (Opcional)
-                </label>
-                <textarea
-                  rows={2}
-                  value={congratulations}
-                  onChange={(e) => setCongratulations(e.target.value)}
-                  placeholder="¡Muchas felicidades por este gran logro académico!..."
-                  className="w-full px-4 py-3 rounded-xl bg-purple-950/80 border border-purple-400/50 focus:border-amber-400 text-white placeholder-purple-300 text-sm outline-none resize-none"
-                />
-              </div>
-
-              {/* Final Submit Button */}
-              <button
-                type="submit"
-                className={`w-full py-4 rounded-2xl text-sm font-extrabold uppercase tracking-wider flex items-center justify-center space-x-2 shadow-xl hover:scale-[1.01] active:scale-95 transition-transform ${
-                  isConfirmedGuest
-                    ? 'bg-gradient-to-r from-emerald-600 via-purple-700 to-emerald-600 text-white border border-emerald-400/60'
-                    : 'btn-purple'
-                }`}
-              >
-                {isConfirmedGuest ? (
-                  <>
-                    <Edit3 className="w-5 h-5 text-amber-300" />
-                    <span>Actualizar Respuesta y Notificar por WhatsApp</span>
-                    <Send className="w-4 h-4 text-amber-300" />
-                  </>
-                ) : (
-                  <>
-                    <MessageCircle className="w-5 h-5 text-amber-300" />
-                    <span>Confirmar Asistencia y Enviar por WhatsApp</span>
-                    <Send className="w-4 h-4 text-amber-300" />
-                  </>
-                )}
-              </button>
-
-              {(isSubmitted || isConfirmedGuest) && (
-                <div className="pt-2 grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <button
-                    type="button"
-                    onClick={() => setShowVipPass(true)}
-                    className="py-3.5 px-4 rounded-2xl border-2 border-amber-400 bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 text-purple-950 text-xs sm:text-sm font-extrabold uppercase tracking-wider flex items-center justify-center space-x-1.5 shadow-lg hover:scale-[1.01] active:scale-95 transition-all cursor-pointer"
-                  >
-                    <Sparkles className="w-4 h-4 text-purple-950" />
-                    <span>Ver Pase VIP Digital con QR</span>
-                    <span>🎟️</span>
-                  </button>
 
                   <button
                     type="button"
                     onClick={() => setShowCalendarQr(true)}
-                    className="py-3.5 px-4 rounded-2xl border-2 border-purple-400/60 bg-purple-950 hover:bg-purple-900 text-amber-200 hover:text-white text-xs sm:text-sm font-bold uppercase tracking-wider flex items-center justify-center space-x-1.5 shadow-lg hover:scale-[1.01] active:scale-95 transition-all cursor-pointer"
+                    className="py-3.5 px-4 rounded-2xl border-2 border-purple-400/60 bg-purple-950 hover:bg-purple-900 text-amber-200 text-xs sm:text-sm font-bold uppercase tracking-wider flex items-center justify-center space-x-2 shadow-lg"
                   >
                     <QrCode className="w-4 h-4 text-amber-400" />
-                    <span>QR de Calendario Móvil</span>
+                    <span>Guardar en calendario</span>
                     <Smartphone className="w-3.5 h-3.5" />
                   </button>
                 </div>
-              )}
 
-              {isSubmitted && (
-                <div className="p-4 rounded-2xl bg-emerald-950/90 border border-emerald-400 text-emerald-200 text-xs font-bold text-center animate-pulse">
-                  ✨ ¡Confirmación procesada y guardada con éxito! Abriendo WhatsApp y generando tu Pase VIP de Acceso...
-                </div>
-              )}
-            </motion.form>
-          )}
+                {whatsappError && (
+                  <p className="text-[11px] text-rose-300 text-center">{whatsappError}</p>
+                )}
+                <p className="text-[11px] text-purple-300 text-center">
+                  WhatsApp se abre una sola vez para esta respuesta. Dentro de WhatsApp debes pulsar
+                  Enviar; la invitacion no puede comprobar la entrega del mensaje.
+                </p>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </motion.div>
       </div>
 
-      {/* VIP Entrance Pass Modal */}
-      {showVipPass && verifiedGuest && (
+      {/* Pase de acceso */}
+      {showVipPass && family && (
         <VipPassModal
-          guest={verifiedGuest}
+          guest={{
+            id: family.key,
+            nombre: family.label,
+            telefono: family.phone || '-',
+            cupos: family.cupos,
+            nombresAcompanantes: (saved?.attending ?? selected).filter((n) => n !== family.label),
+          }}
           event={event}
-          companions={selectedCompanions}
+          companions={(saved?.attending ?? selected).filter((n) => n !== family.label)}
           onClose={() => setShowVipPass(false)}
         />
       )}
 
-      {/* Calendar Event QR Code Generator Modal */}
-      <CalendarQrModal
-        event={event}
-        isOpen={showCalendarQr}
-        onClose={() => setShowCalendarQr(false)}
-      />
+      <CalendarQrModal event={event} isOpen={showCalendarQr} onClose={() => setShowCalendarQr(false)} />
 
-      {/* Confirmation Elegant Toast Notification */}
-      <ConfirmationToast
-        toast={toastData}
-        onClose={() => setToastData(null)}
-      />
+      <ConfirmationToast toast={toastData} onClose={() => setToastData(null)} />
     </section>
   );
 };
+
+function SectionHeader({ device }: { device: { isMobile: boolean } }) {
+  return (
+    <div className={`text-center ${device.isMobile ? 'mb-8' : 'mb-12'}`}>
+      <div className="inline-flex items-center space-x-2 px-3.5 py-1 rounded-full bg-purple-950/80 border border-purple-400/40 mb-3 text-xs font-bold uppercase tracking-widest text-purple-200 shadow-md">
+        <ShieldCheck className="w-4 h-4 text-purple-300" />
+        <span>Confirmacion de Asistencia</span>
+      </div>
+      <h2
+        className={`font-extrabold text-purple-300 text-lilac-title drop-shadow-md leading-tight ${
+          device.isMobile ? 'text-2xl mb-2' : 'text-3xl sm:text-5xl mb-3'
+        }`}
+      >
+        CONFIRMACIÓN DE ASISTENCIA (RSVP)
+      </h2>
+      <p
+        className={`text-slate-200 max-w-xl mx-auto font-medium ${
+          device.isMobile ? 'text-xs sm:text-sm mb-3' : 'text-sm sm:text-base mb-4'
+        }`}
+      >
+        Por control de aforo, indica quiénes de tu familia asistirán. Fecha límite de confirmación:
+        Tienen un plazo de 15 días a partir de hoy.
+      </p>
+    </div>
+  );
+}

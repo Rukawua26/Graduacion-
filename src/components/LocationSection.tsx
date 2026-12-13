@@ -24,7 +24,7 @@ export const LocationSection: React.FC<LocationSectionProps> = ({ event, onOpenG
     <section
       id="ubicacion"
       className={`relative z-10 bg-transparent ${
-        device.isMobile ? 'py-12 px-3' : device.isTablet ? 'py-16 px-6' : 'py-20 px-4'
+        device.isMobile ? 'py-6 px-3' : device.isTablet ? 'py-16 px-6' : 'py-20 px-4'
       }`}
     >
       <div className="max-w-5xl mx-auto">
@@ -63,7 +63,7 @@ export const LocationSection: React.FC<LocationSectionProps> = ({ event, onOpenG
         {/* Content Grid */}
         <div
           className={`grid grid-cols-1 md:grid-cols-2 ${
-            device.isMobile ? 'gap-4 mb-8' : 'gap-8 mb-12'
+            device.isMobile ? 'gap-4 mb-4' : 'gap-8 mb-12'
           }`}
         >
           {/* Venue Details Card */}
@@ -172,12 +172,12 @@ export const LocationSection: React.FC<LocationSectionProps> = ({ event, onOpenG
                     Código de Vestimenta
                   </h3>
                   <p className="text-[11px] sm:text-xs font-bold text-purple-300 uppercase tracking-wider">
-                    Vestimenta Blanca
+                    Ropa Formal
                   </p>
                 </div>
               </div>
               <p className={`text-purple-100 leading-relaxed mb-3 ${device.isMobile ? 'text-xs' : 'text-sm'}`}>
-                Agradecemos a todos nuestros invitados asistir vistiendo <strong className="text-white font-bold bg-purple-900/90 px-2 py-0.5 rounded border border-purple-300/50">ropa de color blanco</strong>.
+                Agradecemos a todos nuestros invitados asistir vistiendo <strong className="text-white font-bold bg-purple-900/90 px-2 py-0.5 rounded border border-purple-300/50">ropa formal</strong>.
               </p>
               <div className="p-2.5 sm:p-3 rounded-xl bg-purple-950/80 border border-purple-400/40 text-[11px] sm:text-xs text-purple-200 font-semibold">
                 ✨ Reservado el color morado y lila exclusivamente para la graduada.
@@ -228,4 +228,3 @@ export const LocationSection: React.FC<LocationSectionProps> = ({ event, onOpenG
     </section>
   );
 };
-

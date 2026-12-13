@@ -1,25 +1,31 @@
 import React from 'react';
 import { motion } from 'motion/react';
-import { Award, ChevronDown, Calendar, MapPin, Sparkles, HeartHandshake, ShieldCheck, CheckCircle2, PartyPopper, Smartphone, Monitor } from 'lucide-react';
+import { Award, ChevronDown, Calendar, MapPin, Sparkles, HeartHandshake, ShieldCheck, CheckCircle2, PartyPopper, Smartphone, Monitor, XCircle } from 'lucide-react';
 import { EventDetails } from '../types';
-import { useGuestRsvp } from '../utils/rsvpStorage';
 import { triggerGoldenConfettiRain } from '../utils/goldenConfetti';
 import { useDeviceDetection } from '../hooks/useDeviceDetection';
 
 interface HeroSectionProps {
   event: EventDetails;
+  /** Nombre de la familia resuelto por la API */
   guestName?: string;
   allocatedSeats?: number;
+  /** Estado real de la confirmacion (viene de la API) */
+  hasConfirmed?: boolean;
+  isAttending?: boolean;
   onConfirmClick: () => void;
+  isGuestView?: boolean;
 }
 
 export const HeroSection: React.FC<HeroSectionProps> = ({
   event,
   guestName,
   allocatedSeats,
+  hasConfirmed = false,
+  isAttending = false,
   onConfirmClick,
+  isGuestView = true,
 }) => {
-  const { isConfirmed, record } = useGuestRsvp(guestName);
   const device = useDeviceDetection();
 
   const handleHeroConfirmClick = () => {
@@ -207,7 +213,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
           <motion.div
             variants={itemVariants}
             className={`my-4 p-4 sm:p-5 rounded-2xl border transition-all max-w-lg mx-auto ${
-              isConfirmed
+              hasConfirmed
                 ? 'bg-gradient-to-r from-emerald-950/90 via-purple-950/95 to-emerald-950/90 border-emerald-400 shadow-[0_0_30px_rgba(16,185,129,0.3)] ring-1 ring-emerald-400/50'
                 : 'bg-gradient-to-r from-purple-950/90 via-purple-900/90 to-purple-950/90 border-slate-300/70 shadow-[0_0_20px_rgba(226,232,240,0.25)]'
             }`}
@@ -223,11 +229,18 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
 
             {/* Confirmed / Pending Status Pill */}
             <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
-              {isConfirmed ? (
-                <div className="inline-flex items-center space-x-1.5 px-3.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400 text-emerald-300 text-xs font-extrabold shadow-sm animate-pulse">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                  <span>Estado: Asistencia Confirmada (Confirmed) ✅</span>
-                </div>
+              {hasConfirmed ? (
+                isAttending ? (
+                  <div className="inline-flex items-center space-x-1.5 px-3.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400 text-emerald-300 text-xs font-extrabold shadow-sm animate-pulse">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                    <span>Estado: Asistencia Confirmada (Confirmed) ✅</span>
+                  </div>
+                ) : (
+                  <div className="inline-flex items-center space-x-1.5 px-3.5 py-1 rounded-full bg-rose-500/20 border border-rose-400 text-rose-300 text-xs font-extrabold shadow-sm">
+                    <XCircle className="w-4 h-4 text-rose-400 shrink-0" />
+                    <span>Estado: No Asistirá (Registrado) ❌</span>
+                  </div>
+                )
               ) : (
                 <div className="inline-flex items-center space-x-1 px-3 py-0.5 rounded-full bg-slate-800/80 border border-slate-300/60 text-slate-200 text-xs font-semibold">
                   <ShieldCheck className="w-3.5 h-3.5 text-slate-200" />
@@ -241,13 +254,6 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                 </span>
               )}
             </div>
-
-            {isConfirmed && record?.confirmedAt && (
-              <p className="text-[11px] text-emerald-200/90 mt-2 font-medium">
-                Registrado el {new Date(record.confirmedAt).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}{' '}
-                a las {new Date(record.confirmedAt).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}
-              </p>
-            )}
           </motion.div>
         )}
 
@@ -260,18 +266,20 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
         {/* Inspirational Quote */}
         <motion.blockquote
           variants={itemVariants}
-          className={`italic font-quote text-purple-100 max-w-xl mx-auto px-2 sm:px-4 leading-relaxed font-semibold ${
+          className={`whitespace-pre-line italic font-quote text-purple-100 max-w-xl mx-auto px-2 sm:px-4 leading-relaxed font-semibold ${
             device.isMobile ? 'text-sm sm:text-base mb-5' : 'text-lg sm:text-xl mb-8'
           }`}
         >
-          "{event.quoteText}"
-          <footer
-            className={`font-sans not-italic text-slate-200 tracking-widest uppercase font-bold ${
-              device.isMobile ? 'text-[11px] mt-1.5' : 'text-xs sm:text-sm mt-2'
-            }`}
-          >
-            — {event.quoteAuthor}
-          </footer>
+          {event.quoteText}
+          {event.quoteAuthor && (
+            <footer
+              className={`font-sans not-italic text-slate-200 tracking-widest uppercase font-bold ${
+                device.isMobile ? 'text-[11px] mt-1.5' : 'text-xs sm:text-sm mt-2'
+              }`}
+            >
+              — {event.quoteAuthor}
+            </footer>
+          )}
         </motion.blockquote>
 
         {/* Key Event Badges (Date & Venue) */}
@@ -330,17 +338,19 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
           variants={itemVariants}
           className={`flex flex-wrap items-center justify-center ${device.isMobile ? 'gap-2.5' : 'gap-3 sm:gap-4'}`}
         >
-          <button
-            type="button"
-            onClick={() => triggerGoldenConfettiRain(4500)}
-            className={`w-full sm:w-auto rounded-full bg-gradient-to-r from-slate-100 via-slate-300 to-slate-200 hover:from-white hover:to-slate-100 text-purple-950 uppercase font-extrabold tracking-wider flex items-center justify-center space-x-2 shadow-[0_0_25px_rgba(226,232,240,0.5)] hover:shadow-[0_0_35px_rgba(255,255,255,0.8)] hover:scale-105 active:scale-95 transition-all cursor-pointer border border-slate-200 ${
-              device.isMobile ? 'px-5 py-3 text-xs' : 'px-6 py-3.5 text-xs sm:text-sm'
-            }`}
-            title="Lanzar Lluvia de Confeti Plateado"
-          >
-            <PartyPopper className="w-4 h-4 text-purple-950 animate-bounce" />
-            <span>¡Celebrar con Confeti! ✨</span>
-          </button>
+          {!isGuestView && (
+            <button
+              type="button"
+              onClick={() => triggerGoldenConfettiRain(4500)}
+              className={`w-full sm:w-auto rounded-full bg-gradient-to-r from-slate-100 via-slate-300 to-slate-200 hover:from-white hover:to-slate-100 text-purple-950 uppercase font-extrabold tracking-wider flex items-center justify-center space-x-2 shadow-[0_0_25px_rgba(226,232,240,0.5)] hover:shadow-[0_0_35px_rgba(255,255,255,0.8)] hover:scale-105 active:scale-95 transition-all cursor-pointer border border-slate-200 ${
+                device.isMobile ? 'px-5 py-3 text-xs' : 'px-6 py-3.5 text-xs sm:text-sm'
+              }`}
+              title="Lanzar Lluvia de Confeti Plateado"
+            >
+              <PartyPopper className="w-4 h-4 text-purple-950 animate-bounce" />
+              <span>¡Celebrar con Confeti! ✨</span>
+            </button>
+          )}
 
           <a
             href="#contador"
