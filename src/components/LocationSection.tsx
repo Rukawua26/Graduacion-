@@ -172,12 +172,12 @@ export const LocationSection: React.FC<LocationSectionProps> = ({ event, onOpenG
                     Código de Vestimenta
                   </h3>
                   <p className="text-[11px] sm:text-xs font-bold text-purple-300 uppercase tracking-wider">
-                    Ropa Formal
+                    Ropa Blanca - Etiqueta Formal
                   </p>
                 </div>
               </div>
               <p className={`text-purple-100 leading-relaxed mb-3 ${device.isMobile ? 'text-xs' : 'text-sm'}`}>
-                Agradecemos a todos nuestros invitados asistir vistiendo <strong className="text-white font-bold bg-purple-900/90 px-2 py-0.5 rounded border border-purple-300/50">ropa formal</strong>.
+                Agradecemos a todos nuestros invitados asistir vistiendo <strong className="text-white font-bold bg-purple-900/90 px-2 py-0.5 rounded border border-purple-300/50">ropa blanca</strong> con etiqueta formal.
               </p>
               <div className="p-2.5 sm:p-3 rounded-xl bg-purple-950/80 border border-purple-400/40 text-[11px] sm:text-xs text-purple-200 font-semibold">
                 ✨ Reservado el color morado y lila exclusivamente para la graduada.

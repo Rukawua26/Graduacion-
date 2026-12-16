@@ -170,7 +170,7 @@ export const VipPassModal: React.FC<VipPassModalProps> = ({
                   Presenta este pase digital o captura en la recepción del salón.
                 </p>
                 <span className="inline-block text-[10px] font-bold text-purple-200 uppercase tracking-widest bg-purple-950 px-2 py-0.5 rounded-md border border-purple-400/40">
-                  Dress Code: Ropa Blanca
+                  Dress Code: Ropa Blanca - Etiqueta Formal
                 </span>
               </div>
 
